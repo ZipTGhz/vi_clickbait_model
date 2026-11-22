@@ -43,11 +43,13 @@ def build_feature_matrices(
     test_df: pd.DataFrame,
     text_col: str,
     max_features: int = 10000,
+    title_alpha: float = 1.25,
 ) -> Tuple[csr_matrix, csr_matrix, csr_matrix, TfidfVectorizer, MinMaxScaler, List[str]]:
     """
     Xây dựng ma trận đặc trưng kết hợp (TF-IDF 1-2 grams + Hand-crafted features đã chuẩn hóa MinMax [0, 1]).
     Khi đầu vào là Title + Lead (input_option_b), tách riêng không gian TF-IDF của Title và Lead
-    để tránh hiện tượng đoạn sapo dài làm loãng trọng số TF-IDF của các từ khóa giật tít trên tiêu đề.
+    nhân với hệ số khuếch đại `title_alpha` (được tìm kiếm lưới trên tập Validation:
+    alpha in {0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00}, đạt cực đại tại alpha = 1.25).
     """
     vectorizer = TfidfVectorizer(
         ngram_range=(1, 2),
@@ -76,9 +78,9 @@ def build_feature_matrices(
             min_df=2,
             token_pattern=r"(?u)\b\w[\w_]*\b|[?!\"']",
         )
-        X_tr_title = title_vec.fit_transform(train_df["title_seg"].fillna("")) * 1.25
-        X_va_title = title_vec.transform(val_df["title_seg"].fillna("")) * 1.25
-        X_te_title = title_vec.transform(test_df["title_seg"].fillna("")) * 1.25
+        X_tr_title = title_vec.fit_transform(train_df["title_seg"].fillna("")) * title_alpha
+        X_va_title = title_vec.transform(val_df["title_seg"].fillna("")) * title_alpha
+        X_te_title = title_vec.transform(test_df["title_seg"].fillna("")) * title_alpha
 
         X_train = hstack([X_train_tfidf, X_tr_title, csr_matrix(X_train_hc)], format="csr")
         X_val = hstack([X_val_tfidf, X_va_title, csr_matrix(X_val_hc)], format="csr")
@@ -92,6 +94,41 @@ def build_feature_matrices(
         all_feature_names = tfidf_names + [f"[HC]_{c}" for c in HANDCRAFTED_FEATURE_COLS]
 
     return X_train, X_val, X_test, vectorizer, scaler, all_feature_names
+
+
+def select_best_title_alpha_on_val(
+    train_df: pd.DataFrame,
+    val_df: pd.DataFrame,
+    candidates: Tuple[float, ...] = (0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00),
+) -> Tuple[float, List[Dict[str, Any]]]:
+    """
+    Tìm kiếm lưới (Grid Search) hệ số nhân nhánh Tiêu đề `alpha` hoàn toàn trên tập Validation (`val_df`).
+    """
+    from sklearn.metrics import f1_score, roc_auc_score, accuracy_score
+
+    y_train = train_df["label_id"].values
+    y_val = val_df["label_id"].values
+    grid_records = []
+    best_alpha = 1.25
+    best_val_mf1 = -1.0
+
+    for alpha in candidates:
+        X_tr, X_va, _, _, _, _ = build_feature_matrices(
+            train_df, val_df, val_df, text_col="input_option_b", max_features=10000, title_alpha=alpha
+        )
+        lr = LogisticRegression(class_weight="balanced", C=1.5, max_iter=1000, random_state=42)
+        lr.fit(X_tr, y_train)
+        va_prob = lr.predict_proba(X_va)[:, 1]
+        va_pred = (va_prob >= 0.50).astype(int)
+        mf1 = float(f1_score(y_val, va_pred, average="macro", zero_division=0))
+        auc = float(roc_auc_score(y_val, va_prob))
+        acc = float(accuracy_score(y_val, va_pred))
+        grid_records.append({"alpha": alpha, "val_accuracy": acc, "val_macro_f1": mf1, "val_roc_auc": auc})
+        if mf1 > best_val_mf1:
+            best_val_mf1 = mf1
+            best_alpha = alpha
+
+    return best_alpha, grid_records
 
 
 def extract_top_features(

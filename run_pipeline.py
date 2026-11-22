@@ -21,6 +21,7 @@ from src.evaluate import generate_eda_figures, plot_evaluation_charts
 from src.models_ml import run_ml_experiments
 from src.models_dl import run_dl_experiments
 from src.models_bert import run_bert_experiments
+from src.benchmark_val_selection import run_validation_selection_benchmarks
 
 
 def main():
@@ -48,6 +49,11 @@ def main():
     # Bước 3.2: Huấn luyện Nhóm 2 - Học sâu truyền thống (BiLSTM, TextCNN)
     dl_results, dl_preds = run_dl_experiments(
         train_df, val_df, test_df, results_dir="outputs/results"
+    )
+
+    # Bước 3.2b: Benchmark chi tiết tìm kiếm lưới hệ số alpha (0.50 -> 2.00) và trọng số Ensemble trên tập Validation
+    run_validation_selection_benchmarks(
+        data_dir="data/processed", results_dir="outputs/results", figures_dir="outputs/figures"
     )
 
     # Bước 3.3: Huấn luyện Nhóm 3 - Pre-trained Transformer (PhoBERT-base-v2) & Phân tích lỗi
