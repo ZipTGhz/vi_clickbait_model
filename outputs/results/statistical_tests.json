@@ -1,0 +1,1658 @@
+{
+  "cv_5fold_grouped": [
+    {
+      "model": "TF-IDF + Naive Bayes (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8106550950718949,
+      "accuracy_std": 0.017713042752991955,
+      "precision_clickbait_mean": 0.706825518684479,
+      "precision_clickbait_std": 0.040571696948474664,
+      "recall_clickbait_mean": 0.6708088402825245,
+      "recall_clickbait_std": 0.023706030707471515,
+      "f1_clickbait_mean": 0.6877806238050524,
+      "f1_clickbait_std": 0.023923994457548968,
+      "macro_f1_mean": 0.7759199394984968,
+      "macro_f1_std": 0.01858211610653566,
+      "roc_auc_mean": 0.8780578135962033,
+      "roc_auc_std": 0.015145867454978297,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8177777777777778,
+          "precision_clickbait": 0.7287234042553191,
+          "recall_clickbait": 0.6555023923444976,
+          "f1_clickbait": 0.690176322418136,
+          "f1_non_clickbait": 0.8709338929695698,
+          "macro_f1": 0.7805551076938528,
+          "roc_auc": 0.8886173686264041,
+          "confusion_matrix": [
+            [
+              415,
+              51
+            ],
+            [
+              72,
+              137
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8387573964497042,
+          "precision_clickbait": 0.7671957671957672,
+          "recall_clickbait": 0.6904761904761905,
+          "f1_clickbait": 0.7268170426065163,
+          "f1_non_clickbait": 0.8856243441762854,
+          "macro_f1": 0.8062206933914009,
+          "roc_auc": 0.8993970978949519,
+          "confusion_matrix": [
+            [
+              422,
+              44
+            ],
+            [
+              65,
+              145
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7985185185185185,
+          "precision_clickbait": 0.6907216494845361,
+          "recall_clickbait": 0.638095238095238,
+          "f1_clickbait": 0.6633663366336634,
+          "f1_non_clickbait": 0.8562367864693446,
+          "macro_f1": 0.759801561551504,
+          "roc_auc": 0.8680798771121351,
+          "confusion_matrix": [
+            [
+              405,
+              60
+            ],
+            [
+              76,
+              134
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7985185185185185,
+          "precision_clickbait": 0.6761904761904762,
+          "recall_clickbait": 0.6761904761904762,
+          "f1_clickbait": 0.6761904761904762,
+          "f1_non_clickbait": 0.853763440860215,
+          "macro_f1": 0.7649769585253456,
+          "roc_auc": 0.8694316436251921,
+          "confusion_matrix": [
+            [
+              397,
+              68
+            ],
+            [
+              68,
+              142
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7997032640949555,
+          "precision_clickbait": 0.6712962962962963,
+          "recall_clickbait": 0.69377990430622,
+          "f1_clickbait": 0.6823529411764706,
+          "f1_non_clickbait": 0.8537378114842904,
+          "macro_f1": 0.7680453763303805,
+          "roc_auc": 0.8647630807223337,
+          "confusion_matrix": [
+            [
+              394,
+              71
+            ],
+            [
+              64,
+              145
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "TF-IDF + Logistic Regression (Only Title)",
+      "n_folds": 5,
+      "accuracy_mean": 0.804437689036639,
+      "accuracy_std": 0.014207906111224008,
+      "precision_clickbait_mean": 0.6696224093926334,
+      "precision_clickbait_std": 0.02357961404074709,
+      "recall_clickbait_mean": 0.7318523581681478,
+      "recall_clickbait_std": 0.014851816454706955,
+      "f1_clickbait_mean": 0.6992960337950068,
+      "f1_clickbait_std": 0.01906076902233365,
+      "macro_f1_mean": 0.7771923159655376,
+      "macro_f1_std": 0.015090471784874366,
+      "roc_auc_mean": 0.8687189719649625,
+      "roc_auc_std": 0.019747668910831833,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8103703703703704,
+          "precision_clickbait": 0.6816143497757847,
+          "recall_clickbait": 0.7272727272727273,
+          "f1_clickbait": 0.7037037037037037,
+          "f1_non_clickbait": 0.8605664488017429,
+          "macro_f1": 0.7821350762527233,
+          "roc_auc": 0.8843665934246463,
+          "confusion_matrix": [
+            [
+              395,
+              71
+            ],
+            [
+              57,
+              152
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8165680473372781,
+          "precision_clickbait": 0.6885964912280702,
+          "recall_clickbait": 0.7476190476190476,
+          "f1_clickbait": 0.7168949771689498,
+          "f1_non_clickbait": 0.8643326039387309,
+          "macro_f1": 0.7906137905538404,
+          "roc_auc": 0.8867668097281831,
+          "confusion_matrix": [
+            [
+              395,
+              71
+            ],
+            [
+              53,
+              157
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8162962962962963,
+          "precision_clickbait": 0.6885964912280702,
+          "recall_clickbait": 0.7476190476190476,
+          "f1_clickbait": 0.7168949771689498,
+          "f1_non_clickbait": 0.8640350877192983,
+          "macro_f1": 0.790465032444124,
+          "roc_auc": 0.8666052227342551,
+          "confusion_matrix": [
+            [
+              394,
+              71
+            ],
+            [
+              53,
+              157
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7851851851851852,
+          "precision_clickbait": 0.6371308016877637,
+          "recall_clickbait": 0.719047619047619,
+          "f1_clickbait": 0.6756152125279642,
+          "f1_non_clickbait": 0.8394241417497231,
+          "macro_f1": 0.7575196771388437,
+          "roc_auc": 0.8373374295954941,
+          "confusion_matrix": [
+            [
+              379,
+              86
+            ],
+            [
+              59,
+              151
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7937685459940653,
+          "precision_clickbait": 0.6521739130434783,
+          "recall_clickbait": 0.7177033492822966,
+          "f1_clickbait": 0.683371298405467,
+          "f1_non_clickbait": 0.847084708470847,
+          "macro_f1": 0.765228003438157,
+          "roc_auc": 0.8685188043422338,
+          "confusion_matrix": [
+            [
+              385,
+              80
+            ],
+            [
+              59,
+              150
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "TF-IDF + Logistic Regression (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8207278529209596,
+      "accuracy_std": 0.018659474744857362,
+      "precision_clickbait_mean": 0.6983270736542233,
+      "precision_clickbait_std": 0.031354081225966945,
+      "recall_clickbait_mean": 0.7451948051948052,
+      "recall_clickbait_std": 0.025111510206088535,
+      "f1_clickbait_mean": 0.7209117635406488,
+      "f1_clickbait_std": 0.0272933067870871,
+      "macro_f1_mean": 0.7944265568790959,
+      "macro_f1_std": 0.020680149199447627,
+      "roc_auc_mean": 0.8907791602357646,
+      "roc_auc_std": 0.016149738718157933,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8192592592592592,
+          "precision_clickbait": 0.6986301369863014,
+          "recall_clickbait": 0.7320574162679426,
+          "f1_clickbait": 0.7149532710280374,
+          "f1_non_clickbait": 0.8676789587852495,
+          "macro_f1": 0.7913161149066434,
+          "roc_auc": 0.8995523338193318,
+          "confusion_matrix": [
+            [
+              400,
+              66
+            ],
+            [
+              56,
+              153
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.841715976331361,
+          "precision_clickbait": 0.7373271889400922,
+          "recall_clickbait": 0.7619047619047619,
+          "f1_clickbait": 0.7494145199063232,
+          "f1_non_clickbait": 0.8843243243243243,
+          "macro_f1": 0.8168694221153238,
+          "roc_auc": 0.9086654404250972,
+          "confusion_matrix": [
+            [
+              409,
+              57
+            ],
+            [
+              50,
+              160
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.837037037037037,
+          "precision_clickbait": 0.7192982456140351,
+          "recall_clickbait": 0.780952380952381,
+          "f1_clickbait": 0.7488584474885844,
+          "f1_non_clickbait": 0.8793859649122807,
+          "macro_f1": 0.8141222062004325,
+          "roc_auc": 0.8889400921658986,
+          "confusion_matrix": [
+            [
+              401,
+              64
+            ],
+            [
+              46,
+              164
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8074074074074075,
+          "precision_clickbait": 0.6769911504424779,
+          "recall_clickbait": 0.7285714285714285,
+          "f1_clickbait": 0.7018348623853211,
+          "f1_non_clickbait": 0.8577680525164114,
+          "macro_f1": 0.7798014574508663,
+          "roc_auc": 0.8654275473630313,
+          "confusion_matrix": [
+            [
+              392,
+              73
+            ],
+            [
+              57,
+              153
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.798219584569733,
+          "precision_clickbait": 0.6593886462882096,
+          "recall_clickbait": 0.722488038277512,
+          "f1_clickbait": 0.6894977168949772,
+          "f1_non_clickbait": 0.8505494505494505,
+          "macro_f1": 0.7700235837222138,
+          "roc_auc": 0.8913103874054639,
+          "confusion_matrix": [
+            [
+              387,
+              78
+            ],
+            [
+              58,
+              151
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "TF-IDF + Linear SVM (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8233989182763436,
+      "accuracy_std": 0.016246307569004623,
+      "precision_clickbait_mean": 0.7622979159433664,
+      "precision_clickbait_std": 0.03202751894087398,
+      "recall_clickbait_mean": 0.626930963773069,
+      "recall_clickbait_std": 0.02850092212458756,
+      "f1_clickbait_mean": 0.6879221541983307,
+      "f1_clickbait_std": 0.02881228042810466,
+      "macro_f1_mean": 0.7823866097413437,
+      "macro_f1_std": 0.020032202972552753,
+      "roc_auc_mean": 0.887767764491549,
+      "roc_auc_std": 0.01666730610287059,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8340740740740741,
+          "precision_clickbait": 0.7740112994350282,
+          "recall_clickbait": 0.6555023923444976,
+          "f1_clickbait": 0.7098445595854922,
+          "f1_non_clickbait": 0.8838174273858921,
+          "macro_f1": 0.7968309934856921,
+          "roc_auc": 0.8995831365381852,
+          "confusion_matrix": [
+            [
+              426,
+              40
+            ],
+            [
+              72,
+              137
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8446745562130178,
+          "precision_clickbait": 0.8070175438596491,
+          "recall_clickbait": 0.6571428571428571,
+          "f1_clickbait": 0.7244094488188977,
+          "f1_non_clickbait": 0.8918640576725025,
+          "macro_f1": 0.8081367532457001,
+          "roc_auc": 0.9051399959125281,
+          "confusion_matrix": [
+            [
+              433,
+              33
+            ],
+            [
+              72,
+              138
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8192592592592592,
+          "precision_clickbait": 0.7650602409638554,
+          "recall_clickbait": 0.6047619047619047,
+          "f1_clickbait": 0.675531914893617,
+          "f1_non_clickbait": 0.8747433264887063,
+          "macro_f1": 0.7751376206911617,
+          "roc_auc": 0.8826625704045058,
+          "confusion_matrix": [
+            [
+              426,
+              39
+            ],
+            [
+              83,
+              127
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.802962962962963,
+          "precision_clickbait": 0.7225433526011561,
+          "recall_clickbait": 0.5952380952380952,
+          "f1_clickbait": 0.6527415143603134,
+          "f1_non_clickbait": 0.8624612202688728,
+          "macro_f1": 0.7576013673145932,
+          "roc_auc": 0.8624270353302612,
+          "confusion_matrix": [
+            [
+              417,
+              48
+            ],
+            [
+              85,
+              125
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8160237388724035,
+          "precision_clickbait": 0.7428571428571429,
+          "recall_clickbait": 0.6220095693779905,
+          "f1_clickbait": 0.6770833333333334,
+          "f1_non_clickbait": 0.8713692946058091,
+          "macro_f1": 0.7742263139695713,
+          "roc_auc": 0.8890260842722643,
+          "confusion_matrix": [
+            [
+              420,
+              45
+            ],
+            [
+              79,
+              130
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "TF-IDF + Random Forest (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8165871703178255,
+      "accuracy_std": 0.012281964551592901,
+      "precision_clickbait_mean": 0.7484265585061752,
+      "precision_clickbait_std": 0.03327477287123645,
+      "recall_clickbait_mean": 0.6183276372750057,
+      "recall_clickbait_std": 0.014837011559277564,
+      "f1_clickbait_mean": 0.6769040513351429,
+      "f1_clickbait_std": 0.01752705857304523,
+      "macro_f1_mean": 0.7744138531648318,
+      "macro_f1_std": 0.013251655448531708,
+      "roc_auc_mean": 0.8748710507447219,
+      "roc_auc_std": 0.015559018021282673,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8177777777777778,
+          "precision_clickbait": 0.7559523809523809,
+          "recall_clickbait": 0.6076555023923444,
+          "f1_clickbait": 0.6737400530503979,
+          "f1_non_clickbait": 0.8735868448098664,
+          "macro_f1": 0.7736634489301322,
+          "roc_auc": 0.8621270304125511,
+          "confusion_matrix": [
+            [
+              425,
+              41
+            ],
+            [
+              82,
+              127
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8328402366863905,
+          "precision_clickbait": 0.7975460122699386,
+          "recall_clickbait": 0.6190476190476191,
+          "f1_clickbait": 0.6970509383378016,
+          "f1_non_clickbait": 0.8845760980592441,
+          "macro_f1": 0.7908135181985229,
+          "roc_auc": 0.8979613733905579,
+          "confusion_matrix": [
+            [
+              433,
+              33
+            ],
+            [
+              80,
+              130
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8192592592592592,
+          "precision_clickbait": 0.75,
+          "recall_clickbait": 0.6285714285714286,
+          "f1_clickbait": 0.6839378238341969,
+          "f1_non_clickbait": 0.8734439834024896,
+          "macro_f1": 0.7786909036183433,
+          "roc_auc": 0.8795954941116232,
+          "confusion_matrix": [
+            [
+              421,
+              44
+            ],
+            [
+              78,
+              132
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7985185185185185,
+          "precision_clickbait": 0.7078651685393258,
+          "recall_clickbait": 0.6,
+          "f1_clickbait": 0.6494845360824743,
+          "f1_non_clickbait": 0.8586278586278586,
+          "macro_f1": 0.7540561973551665,
+          "roc_auc": 0.859062980030722,
+          "confusion_matrix": [
+            [
+              413,
+              52
+            ],
+            [
+              84,
+              126
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.814540059347181,
+          "precision_clickbait": 0.7307692307692307,
+          "recall_clickbait": 0.6363636363636364,
+          "f1_clickbait": 0.680306905370844,
+          "f1_non_clickbait": 0.8693834900731452,
+          "macro_f1": 0.7748451977219946,
+          "roc_auc": 0.8756083757781551,
+          "confusion_matrix": [
+            [
+              416,
+              49
+            ],
+            [
+              76,
+              133
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "TF-IDF + XGBoost (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.79494479073388,
+      "accuracy_std": 0.022820888727458927,
+      "precision_clickbait_mean": 0.6684924774918912,
+      "precision_clickbait_std": 0.04904105797604258,
+      "recall_clickbait_mean": 0.6822738664843928,
+      "recall_clickbait_std": 0.01686060975306948,
+      "f1_clickbait_mean": 0.6745088452696223,
+      "f1_clickbait_std": 0.026115771254182345,
+      "macro_f1_mean": 0.7623602022046511,
+      "macro_f1_std": 0.022316509368547406,
+      "roc_auc_mean": 0.8616065995984385,
+      "roc_auc_std": 0.017157735598502005,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7896296296296297,
+          "precision_clickbait": 0.6515837104072398,
+          "recall_clickbait": 0.6889952153110048,
+          "f1_clickbait": 0.6697674418604651,
+          "f1_non_clickbait": 0.8456521739130435,
+          "macro_f1": 0.7577098078867543,
+          "roc_auc": 0.8498264780171263,
+          "confusion_matrix": [
+            [
+              389,
+              77
+            ],
+            [
+              65,
+              144
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8313609467455622,
+          "precision_clickbait": 0.7448979591836735,
+          "recall_clickbait": 0.6952380952380952,
+          "f1_clickbait": 0.7192118226600985,
+          "f1_non_clickbait": 0.879492600422833,
+          "macro_f1": 0.7993522115414657,
+          "roc_auc": 0.8890149192724299,
+          "confusion_matrix": [
+            [
+              416,
+              50
+            ],
+            [
+              64,
+              146
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7985185185185185,
+          "precision_clickbait": 0.6813725490196079,
+          "recall_clickbait": 0.6619047619047619,
+          "f1_clickbait": 0.6714975845410628,
+          "f1_non_clickbait": 0.8547008547008547,
+          "macro_f1": 0.7630992196209587,
+          "roc_auc": 0.8671889400921657,
+          "confusion_matrix": [
+            [
+              400,
+              65
+            ],
+            [
+              71,
+              139
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7851851851851852,
+          "precision_clickbait": 0.6511627906976745,
+          "recall_clickbait": 0.6666666666666666,
+          "f1_clickbait": 0.6588235294117647,
+          "f1_non_clickbait": 0.8432432432432433,
+          "macro_f1": 0.751033386327504,
+          "roc_auc": 0.8470353302611366,
+          "confusion_matrix": [
+            [
+              390,
+              75
+            ],
+            [
+              70,
+              140
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7700296735905044,
+          "precision_clickbait": 0.6134453781512605,
+          "recall_clickbait": 0.6985645933014354,
+          "f1_clickbait": 0.6532438478747203,
+          "f1_non_clickbait": 0.827968923418424,
+          "macro_f1": 0.7406063856465721,
+          "roc_auc": 0.8549673303493337,
+          "confusion_matrix": [
+            [
+              373,
+              92
+            ],
+            [
+              63,
+              146
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "BiLSTM (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8053318428255658,
+      "accuracy_std": 0.013177818574880021,
+      "precision_clickbait_mean": 0.6972529176332015,
+      "precision_clickbait_std": 0.053572674201086495,
+      "recall_clickbait_mean": 0.6754294827979039,
+      "recall_clickbait_std": 0.07714331359331889,
+      "f1_clickbait_mean": 0.6817392010314467,
+      "f1_clickbait_std": 0.026984992116492593,
+      "macro_f1_mean": 0.7705068115818845,
+      "macro_f1_std": 0.014823238788890095,
+      "roc_auc_mean": 0.8671876289761989,
+      "roc_auc_std": 0.015900224380796336,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8192592592592592,
+          "precision_clickbait": 0.7880794701986755,
+          "recall_clickbait": 0.569377990430622,
+          "f1_clickbait": 0.6611111111111111,
+          "f1_non_clickbait": 0.8767676767676768,
+          "macro_f1": 0.7689393939393939,
+          "roc_auc": 0.8671170708667886,
+          "confusion_matrix": [
+            [
+              434,
+              32
+            ],
+            [
+              90,
+              119
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8047337278106509,
+          "precision_clickbait": 0.6681034482758621,
+          "recall_clickbait": 0.7380952380952381,
+          "f1_clickbait": 0.7013574660633484,
+          "f1_non_clickbait": 0.8549450549450549,
+          "macro_f1": 0.7781512605042016,
+          "roc_auc": 0.8852135704067035,
+          "confusion_matrix": [
+            [
+              389,
+              77
+            ],
+            [
+              55,
+              155
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8162962962962963,
+          "precision_clickbait": 0.6853448275862069,
+          "recall_clickbait": 0.7571428571428571,
+          "f1_clickbait": 0.7194570135746606,
+          "f1_non_clickbait": 0.8634361233480177,
+          "macro_f1": 0.7914465684613392,
+          "roc_auc": 0.8800716845878135,
+          "confusion_matrix": [
+            [
+              392,
+              73
+            ],
+            [
+              51,
+              159
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7866666666666666,
+          "precision_clickbait": 0.65,
+          "recall_clickbait": 0.680952380952381,
+          "f1_clickbait": 0.6651162790697674,
+          "f1_non_clickbait": 0.8434782608695652,
+          "macro_f1": 0.7542972699696664,
+          "roc_auc": 0.8470353302611366,
+          "confusion_matrix": [
+            [
+              388,
+              77
+            ],
+            [
+              67,
+              143
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7997032640949555,
+          "precision_clickbait": 0.6947368421052632,
+          "recall_clickbait": 0.631578947368421,
+          "f1_clickbait": 0.6616541353383458,
+          "f1_non_clickbait": 0.8577449947312961,
+          "macro_f1": 0.759699565034821,
+          "roc_auc": 0.8565004887585532,
+          "confusion_matrix": [
+            [
+              407,
+              58
+            ],
+            [
+              77,
+              132
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "TextCNN (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8100717082506629,
+      "accuracy_std": 0.010958879003324236,
+      "precision_clickbait_mean": 0.691330274897722,
+      "precision_clickbait_std": 0.02581086142489447,
+      "recall_clickbait_mean": 0.7079927090453406,
+      "recall_clickbait_std": 0.08820831018234314,
+      "f1_clickbait_mean": 0.6963887928415621,
+      "f1_clickbait_std": 0.03463380320235857,
+      "macro_f1_mean": 0.7788941955139587,
+      "macro_f1_std": 0.018710029634179833,
+      "roc_auc_mean": 0.8691227247087255,
+      "roc_auc_std": 0.015923736592923596,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8162962962962963,
+          "precision_clickbait": 0.6940639269406392,
+          "recall_clickbait": 0.7272727272727273,
+          "f1_clickbait": 0.7102803738317757,
+          "f1_non_clickbait": 0.8655097613882863,
+          "macro_f1": 0.7878950676100309,
+          "roc_auc": 0.8695915559480051,
+          "confusion_matrix": [
+            [
+              399,
+              67
+            ],
+            [
+              57,
+              152
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8091715976331361,
+          "precision_clickbait": 0.7341040462427746,
+          "recall_clickbait": 0.6047619047619047,
+          "f1_clickbait": 0.6631853785900783,
+          "f1_non_clickbait": 0.8668730650154799,
+          "macro_f1": 0.7650292218027791,
+          "roc_auc": 0.8821377478029839,
+          "confusion_matrix": [
+            [
+              420,
+              46
+            ],
+            [
+              83,
+              127
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8251851851851851,
+          "precision_clickbait": 0.6755725190839694,
+          "recall_clickbait": 0.8428571428571429,
+          "f1_clickbait": 0.75,
+          "f1_non_clickbait": 0.8656036446469249,
+          "macro_f1": 0.8078018223234624,
+          "roc_auc": 0.8822734254992319,
+          "confusion_matrix": [
+            [
+              380,
+              85
+            ],
+            [
+              33,
+              177
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.7985185185185185,
+          "precision_clickbait": 0.6681818181818182,
+          "recall_clickbait": 0.7,
+          "f1_clickbait": 0.6837209302325581,
+          "f1_non_clickbait": 0.8521739130434782,
+          "macro_f1": 0.7679474216380182,
+          "roc_auc": 0.843215565796211,
+          "confusion_matrix": [
+            [
+              392,
+              73
+            ],
+            [
+              63,
+              147
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8011869436201781,
+          "precision_clickbait": 0.6847290640394089,
+          "recall_clickbait": 0.6650717703349283,
+          "f1_clickbait": 0.6747572815533981,
+          "f1_non_clickbait": 0.8568376068376068,
+          "macro_f1": 0.7657974441955024,
+          "roc_auc": 0.8683953284971961,
+          "confusion_matrix": [
+            [
+              401,
+              64
+            ],
+            [
+              70,
+              139
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PhoBERT-base-v2 (Only Title)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8417662243916524,
+      "accuracy_std": 0.01527555331026512,
+      "precision_clickbait_mean": 0.7477805251297038,
+      "precision_clickbait_std": 0.02697080071177736,
+      "recall_clickbait_mean": 0.7404283435862383,
+      "recall_clickbait_std": 0.02297227936157864,
+      "f1_clickbait_mean": 0.7440328107033369,
+      "f1_clickbait_std": 0.02403337656945669,
+      "macro_f1_mean": 0.8147573651792559,
+      "macro_f1_std": 0.017586137160502606,
+      "roc_auc_mean": 0.9097285070546219,
+      "roc_auc_std": 0.015234922872942307,
+      "folds": [
+        {
+          "threshold": 0.6,
+          "accuracy": 0.8488888888888889,
+          "precision_clickbait": 0.7609756097560976,
+          "recall_clickbait": 0.7464114832535885,
+          "f1_clickbait": 0.7536231884057971,
+          "f1_non_clickbait": 0.8910256410256411,
+          "macro_f1": 0.8223244147157192,
+          "roc_auc": 0.9148715526623817,
+          "confusion_matrix": [
+            [
+              417,
+              49
+            ],
+            [
+              53,
+              156
+            ]
+          ]
+        },
+        {
+          "threshold": 0.6,
+          "accuracy": 0.8594674556213018,
+          "precision_clickbait": 0.7777777777777778,
+          "recall_clickbait": 0.7666666666666667,
+          "f1_clickbait": 0.7721822541966427,
+          "f1_non_clickbait": 0.8983957219251337,
+          "macro_f1": 0.8352889880608882,
+          "roc_auc": 0.9307377886777028,
+          "confusion_matrix": [
+            [
+              420,
+              46
+            ],
+            [
+              49,
+              161
+            ]
+          ]
+        },
+        {
+          "threshold": 0.6,
+          "accuracy": 0.8325925925925926,
+          "precision_clickbait": 0.7255813953488373,
+          "recall_clickbait": 0.7428571428571429,
+          "f1_clickbait": 0.7341176470588235,
+          "f1_non_clickbait": 0.8778378378378379,
+          "macro_f1": 0.8059777424483308,
+          "roc_auc": 0.9065437788018433,
+          "confusion_matrix": [
+            [
+              406,
+              59
+            ],
+            [
+              54,
+              156
+            ]
+          ]
+        },
+        {
+          "threshold": 0.6,
+          "accuracy": 0.8474074074074074,
+          "precision_clickbait": 0.7609756097560976,
+          "recall_clickbait": 0.7428571428571429,
+          "f1_clickbait": 0.7518072289156627,
+          "f1_non_clickbait": 0.8898395721925134,
+          "macro_f1": 0.820823400554088,
+          "roc_auc": 0.9079057859703021,
+          "confusion_matrix": [
+            [
+              416,
+              49
+            ],
+            [
+              54,
+              156
+            ]
+          ]
+        },
+        {
+          "threshold": 0.6,
+          "accuracy": 0.8204747774480712,
+          "precision_clickbait": 0.7135922330097088,
+          "recall_clickbait": 0.7033492822966507,
+          "f1_clickbait": 0.708433734939759,
+          "f1_non_clickbait": 0.8703108252947481,
+          "macro_f1": 0.7893722801172536,
+          "roc_auc": 0.8885836291608787,
+          "confusion_matrix": [
+            [
+              406,
+              59
+            ],
+            [
+              62,
+              147
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "PhoBERT-base-v2 (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8284337559690218,
+      "accuracy_std": 0.017299312087072218,
+      "precision_clickbait_mean": 0.7195072260217087,
+      "precision_clickbait_std": 0.034346418263898414,
+      "recall_clickbait_mean": 0.7357074504442925,
+      "recall_clickbait_std": 0.01702833297909513,
+      "f1_clickbait_mean": 0.7272799227683205,
+      "f1_clickbait_std": 0.023139936313425005,
+      "macro_f1_mean": 0.8010525873155574,
+      "macro_f1_std": 0.018299133141848216,
+      "roc_auc_mean": 0.8939374124713064,
+      "roc_auc_std": 0.011293803311186389,
+      "folds": [
+        {
+          "threshold": 0.57,
+          "accuracy": 0.8488888888888889,
+          "precision_clickbait": 0.7511737089201878,
+          "recall_clickbait": 0.7655502392344498,
+          "f1_clickbait": 0.7582938388625592,
+          "f1_non_clickbait": 0.8900862068965517,
+          "macro_f1": 0.8241900228795555,
+          "roc_auc": 0.8973037353430396,
+          "confusion_matrix": [
+            [
+              413,
+              53
+            ],
+            [
+              49,
+              160
+            ]
+          ]
+        },
+        {
+          "threshold": 0.57,
+          "accuracy": 0.8431952662721893,
+          "precision_clickbait": 0.7574257425742574,
+          "recall_clickbait": 0.7285714285714285,
+          "f1_clickbait": 0.7427184466019418,
+          "f1_non_clickbait": 0.8872340425531915,
+          "macro_f1": 0.8149762445775666,
+          "roc_auc": 0.9119967300224812,
+          "confusion_matrix": [
+            [
+              417,
+              49
+            ],
+            [
+              57,
+              153
+            ]
+          ]
+        },
+        {
+          "threshold": 0.57,
+          "accuracy": 0.8192592592592592,
+          "precision_clickbait": 0.7037037037037037,
+          "recall_clickbait": 0.7238095238095238,
+          "f1_clickbait": 0.7136150234741784,
+          "f1_non_clickbait": 0.8679653679653679,
+          "macro_f1": 0.7907901957197732,
+          "roc_auc": 0.8894623655913979,
+          "confusion_matrix": [
+            [
+              401,
+              64
+            ],
+            [
+              58,
+              152
+            ]
+          ]
+        },
+        {
+          "threshold": 0.57,
+          "accuracy": 0.8237037037037037,
+          "precision_clickbait": 0.7096774193548387,
+          "recall_clickbait": 0.7333333333333333,
+          "f1_clickbait": 0.7213114754098361,
+          "f1_non_clickbait": 0.8710725893824486,
+          "macro_f1": 0.7961920323961423,
+          "roc_auc": 0.8875883256528417,
+          "confusion_matrix": [
+            [
+              402,
+              63
+            ],
+            [
+              56,
+              154
+            ]
+          ]
+        },
+        {
+          "threshold": 0.57,
+          "accuracy": 0.8071216617210683,
+          "precision_clickbait": 0.6755555555555556,
+          "recall_clickbait": 0.7272727272727273,
+          "f1_clickbait": 0.7004608294930875,
+          "f1_non_clickbait": 0.8577680525164114,
+          "macro_f1": 0.7791144410047495,
+          "roc_auc": 0.8833359057467717,
+          "confusion_matrix": [
+            [
+              392,
+              73
+            ],
+            [
+              57,
+              152
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "model": "Hybrid Ensemble (Title + Lead)",
+      "n_folds": 5,
+      "accuracy_mean": 0.8210307342441558,
+      "accuracy_std": 0.012912975026132189,
+      "precision_clickbait_mean": 0.7092994334271259,
+      "precision_clickbait_std": 0.027984635989955178,
+      "recall_clickbait_mean": 0.721330599225336,
+      "recall_clickbait_std": 0.06010018092117954,
+      "f1_clickbait_mean": 0.7137848467688166,
+      "f1_clickbait_std": 0.02665797322432348,
+      "macro_f1_mean": 0.7917106172459478,
+      "macro_f1_std": 0.016715020993947848,
+      "roc_auc_mean": 0.889355060653282,
+      "roc_auc_std": 0.016384907195198636,
+      "folds": [
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8222222222222222,
+          "precision_clickbait": 0.7109004739336493,
+          "recall_clickbait": 0.7177033492822966,
+          "f1_clickbait": 0.7142857142857143,
+          "f1_non_clickbait": 0.8709677419354839,
+          "macro_f1": 0.7926267281105991,
+          "roc_auc": 0.8965952728094133,
+          "confusion_matrix": [
+            [
+              405,
+              61
+            ],
+            [
+              59,
+              150
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8313609467455622,
+          "precision_clickbait": 0.7553191489361702,
+          "recall_clickbait": 0.6761904761904762,
+          "f1_clickbait": 0.7135678391959799,
+          "f1_non_clickbait": 0.8805031446540881,
+          "macro_f1": 0.797035491925034,
+          "roc_auc": 0.9052013079910076,
+          "confusion_matrix": [
+            [
+              420,
+              46
+            ],
+            [
+              68,
+              142
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8355555555555556,
+          "precision_clickbait": 0.7004048582995951,
+          "recall_clickbait": 0.8238095238095238,
+          "f1_clickbait": 0.7571115973741794,
+          "f1_non_clickbait": 0.8756998880179171,
+          "macro_f1": 0.8164057426960483,
+          "roc_auc": 0.89436763952893,
+          "confusion_matrix": [
+            [
+              391,
+              74
+            ],
+            [
+              37,
+              173
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8059259259259259,
+          "precision_clickbait": 0.680365296803653,
+          "recall_clickbait": 0.7095238095238096,
+          "f1_clickbait": 0.6946386946386947,
+          "f1_non_clickbait": 0.8577633007600435,
+          "macro_f1": 0.7762009976993691,
+          "roc_auc": 0.862068612391193,
+          "confusion_matrix": [
+            [
+              395,
+              70
+            ],
+            [
+              61,
+              149
+            ]
+          ]
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.8100890207715133,
+          "precision_clickbait": 0.6995073891625616,
+          "recall_clickbait": 0.6794258373205742,
+          "f1_clickbait": 0.6893203883495146,
+          "f1_non_clickbait": 0.8632478632478633,
+          "macro_f1": 0.776284125798689,
+          "roc_auc": 0.8885424705458661,
+          "confusion_matrix": [
+            [
+              404,
+              61
+            ],
+            [
+              67,
+              142
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "paired_bootstrap_test": {
+    "dual_tfidf_vs_only_title_lr": {
+      "comparison": "Dual TF-IDF (Title + Lead) vs. Chỉ dùng tiêu đề (Only Title) [Logistic Regression]",
+      "n_samples": 506,
+      "n_bootstrap": 10000,
+      "macro_f1": {
+        "model_a": 0.7707211860873978,
+        "model_b": 0.7631469979296066,
+        "delta": 0.007574188157791206,
+        "ci95_low": -0.021787741962442455,
+        "ci95_high": 0.0373614723678861,
+        "p_value": 0.6184,
+        "significant_005": false
+      },
+      "f1_clickbait": {
+        "model_a": 0.6855345911949685,
+        "model_b": 0.6770186335403726,
+        "delta": 0.008515957654595896,
+        "ci95_low": -0.03400108995339143,
+        "ci95_high": 0.05126492329433504,
+        "p_value": 0.6924,
+        "significant_005": false
+      },
+      "roc_auc": {
+        "model_a": 0.8824567146806344,
+        "model_b": 0.8535937727338863,
+        "delta": 0.0288629419467481,
+        "ci95_low": 0.014970311301877984,
+        "ci95_high": 0.04363604483083596,
+        "p_value": 0.0,
+        "significant_005": true
+      }
+    },
+    "dual_tfidf_vs_only_title_svm": {
+      "comparison": "Dual TF-IDF (Title + Lead) vs. Chỉ dùng tiêu đề (Only Title) [Linear SVM]",
+      "n_samples": 506,
+      "n_bootstrap": 10000,
+      "macro_f1": {
+        "model_a": 0.7536367249602544,
+        "model_b": 0.739040742650851,
+        "delta": 0.0145959823094034,
+        "ci95_low": -0.016402508702869672,
+        "ci95_high": 0.04616166568638953,
+        "p_value": 0.3688,
+        "significant_005": false
+      },
+      "f1_clickbait": {
+        "model_a": 0.6397058823529411,
+        "model_b": 0.6209386281588448,
+        "delta": 0.018767254194096306,
+        "ci95_low": -0.028451975082952982,
+        "ci95_high": 0.06683317254946468,
+        "p_value": 0.4564,
+        "significant_005": false
+      },
+      "roc_auc": {
+        "model_a": 0.8786919831223627,
+        "model_b": 0.8556489160483051,
+        "delta": 0.023043067074057677,
+        "ci95_low": 0.010403471577686497,
+        "ci95_high": 0.03642798146595495,
+        "p_value": 0.0004,
+        "significant_005": true
+      }
+    },
+    "dual_tfidf_vs_single_concat_lr": {
+      "comparison": "Asymmetric Dual TF-IDF (16,012d) vs. Single Concat TF-IDF (10,012d) [Logistic Regression]",
+      "n_samples": 506,
+      "n_bootstrap": 10000,
+      "macro_f1": {
+        "model_a": 0.7707211860873978,
+        "model_b": 0.7733990147783252,
+        "delta": -0.002677828690927364,
+        "ci95_low": -0.02884893840523805,
+        "ci95_high": 0.023406795014378944,
+        "p_value": 0.8576,
+        "significant_005": false
+      },
+      "f1_clickbait": {
+        "model_a": 0.6855345911949685,
+        "model_b": 0.6896551724137931,
+        "delta": -0.004120581218824637,
+        "ci95_low": -0.0403851973608713,
+        "ci95_high": 0.03156232957948154,
+        "p_value": 0.8348,
+        "significant_005": false
+      },
+      "roc_auc": {
+        "model_a": 0.8824567146806344,
+        "model_b": 0.8722537465444493,
+        "delta": 0.010202968136185042,
+        "ci95_low": -0.0027980697320413805,
+        "ci95_high": 0.023924917752877126,
+        "p_value": 0.1188,
+        "significant_005": false
+      }
+    },
+    "lr_vs_phobert": {
+      "comparison": "TF-IDF + Logistic Regression vs. PhoBERT-base-v2 (Linear Probing) [Title + Lead]",
+      "n_samples": 506,
+      "n_bootstrap": 10000,
+      "macro_f1": {
+        "model_a": 0.7707211860873978,
+        "model_b": 0.7760657514450867,
+        "delta": -0.005344565357688902,
+        "ci95_low": -0.045934264654510795,
+        "ci95_high": 0.036833372869667244,
+        "p_value": 0.8152,
+        "significant_005": false
+      },
+      "f1_clickbait": {
+        "model_a": 0.6855345911949685,
+        "model_b": 0.69375,
+        "delta": -0.008215408805031466,
+        "ci95_low": -0.06423742432527431,
+        "ci95_high": 0.0500602307743587,
+        "p_value": 0.7926,
+        "significant_005": false
+      },
+      "roc_auc": {
+        "model_a": 0.8824567146806344,
+        "model_b": 0.8825840244434744,
+        "delta": -0.00012730976284003326,
+        "ci95_low": -0.028773195538838874,
+        "ci95_high": 0.02938317393188369,
+        "p_value": 0.9928,
+        "significant_005": false
+      }
+    },
+    "ensemble_vs_lr": {
+      "comparison": "Hybrid Ensemble vs. TF-IDF + Logistic Regression [Title + Lead]",
+      "n_samples": 506,
+      "n_bootstrap": 10000,
+      "macro_f1": {
+        "model_a": 0.7467720948853969,
+        "model_b": 0.7707211860873978,
+        "delta": -0.02394909120200095,
+        "ci95_low": -0.0558355972597304,
+        "ci95_high": 0.006447931421167784,
+        "p_value": 0.1214,
+        "significant_005": false
+      },
+      "f1_clickbait": {
+        "model_a": 0.6391752577319587,
+        "model_b": 0.6855345911949685,
+        "delta": -0.0463593334630098,
+        "ci95_low": -0.09339668139028273,
+        "ci95_high": -0.002768047296764579,
+        "p_value": 0.0362,
+        "significant_005": true
+      },
+      "roc_auc": {
+        "model_a": 0.886930743489015,
+        "model_b": 0.8824567146806344,
+        "delta": 0.004474028808380659,
+        "ci95_low": -0.007958998705222356,
+        "ci95_high": 0.017088160018690967,
+        "p_value": 0.478,
+        "significant_005": false
+      }
+    },
+    "svm_vs_lr": {
+      "comparison": "TF-IDF + Linear SVM vs. TF-IDF + Logistic Regression [Title + Lead]",
+      "n_samples": 506,
+      "n_bootstrap": 10000,
+      "macro_f1": {
+        "model_a": 0.7536367249602544,
+        "model_b": 0.7707211860873978,
+        "delta": -0.017084461127143458,
+        "ci95_low": -0.05126862520132399,
+        "ci95_high": 0.014586861180114588,
+        "p_value": 0.298,
+        "significant_005": false
+      },
+      "f1_clickbait": {
+        "model_a": 0.6397058823529411,
+        "model_b": 0.6855345911949685,
+        "delta": -0.04582870884202739,
+        "ci95_low": -0.09750604593827308,
+        "ci95_high": 0.00046556179376358207,
+        "p_value": 0.0522,
+        "significant_005": false
+      },
+      "roc_auc": {
+        "model_a": 0.8786919831223627,
+        "model_b": 0.8824567146806344,
+        "delta": -0.0037647315582716168,
+        "ci95_low": -0.012337893044470041,
+        "ci95_high": 0.0046489932100128245,
+        "p_value": 0.3892,
+        "significant_005": false
+      }
+    }
+  },
+  "leave_one_source_out": [
+    {
+      "source": "Kênh14",
+      "n_test": 52,
+      "n_train": 3319,
+      "clickbait_count": 40,
+      "non_clickbait_count": 12,
+      "clickbait_ratio": 0.7692307692307693,
+      "lr_accuracy": 0.8269230769230769,
+      "lr_f1_cb": 0.8860759493670886,
+      "lr_macro_f1": 0.7630379746835443,
+      "lr_roc_auc": 0.86875,
+      "svm_accuracy": 0.7692307692307693,
+      "svm_f1_cb": 0.8378378378378378,
+      "svm_macro_f1": 0.7189189189189189,
+      "svm_roc_auc": 0.8875,
+      "phobert_accuracy": 0.8653846153846154,
+      "phobert_f1_cb": 0.9135802469135802,
+      "phobert_macro_f1": 0.8046162104133119,
+      "phobert_roc_auc": 0.9187500000000001
+    },
+    {
+      "source": "SaoStar",
+      "n_test": 283,
+      "n_train": 3085,
+      "clickbait_count": 185,
+      "non_clickbait_count": 98,
+      "clickbait_ratio": 0.6537102473498233,
+      "lr_accuracy": 0.7385159010600707,
+      "lr_f1_cb": 0.7784431137724551,
+      "lr_macro_f1": 0.7297387982655379,
+      "lr_roc_auc": 0.8554881412024269,
+      "svm_accuracy": 0.6713780918727915,
+      "svm_f1_cb": 0.6868686868686869,
+      "svm_macro_f1": 0.6705718899027449,
+      "svm_roc_auc": 0.8420849420849421,
+      "phobert_accuracy": 0.8515901060070671,
+      "phobert_f1_cb": 0.8894736842105263,
+      "phobert_macro_f1": 0.8318336162988116,
+      "phobert_roc_auc": 0.912134583563155
+    },
+    {
+      "source": "24h",
+      "n_test": 564,
+      "n_train": 2781,
+      "clickbait_count": 248,
+      "non_clickbait_count": 316,
+      "clickbait_ratio": 0.4397163120567376,
+      "lr_accuracy": 0.7570921985815603,
+      "lr_f1_cb": 0.7139874739039666,
+      "lr_macro_f1": 0.7514467415744794,
+      "lr_roc_auc": 0.8248009391588405,
+      "svm_accuracy": 0.7322695035460993,
+      "svm_f1_cb": 0.6378896882494005,
+      "svm_macro_f1": 0.7127563771767396,
+      "svm_roc_auc": 0.8198754593711719,
+      "phobert_accuracy": 0.7429078014184397,
+      "phobert_f1_cb": 0.6895074946466809,
+      "phobert_macro_f1": 0.7350714477771982,
+      "phobert_roc_auc": 0.8144523274806044
+    },
+    {
+      "source": "VietNamNet",
+      "n_test": 352,
+      "n_train": 2993,
+      "clickbait_count": 112,
+      "non_clickbait_count": 240,
+      "clickbait_ratio": 0.3181818181818182,
+      "lr_accuracy": 0.8096590909090909,
+      "lr_f1_cb": 0.6854460093896714,
+      "lr_macro_f1": 0.7744948987885221,
+      "lr_roc_auc": 0.8693452380952381,
+      "svm_accuracy": 0.8153409090909091,
+      "svm_f1_cb": 0.6486486486486487,
+      "svm_macro_f1": 0.7617039004322241,
+      "svm_roc_auc": 0.8569940476190475,
+      "phobert_accuracy": 0.8295454545454546,
+      "phobert_f1_cb": 0.7169811320754716,
+      "phobert_macro_f1": 0.7975149562816383,
+      "phobert_roc_auc": 0.9091145833333334
+    },
+    {
+      "source": "Tuổi Trẻ",
+      "n_test": 241,
+      "n_train": 3117,
+      "clickbait_count": 70,
+      "non_clickbait_count": 171,
+      "clickbait_ratio": 0.29045643153526973,
+      "lr_accuracy": 0.8008298755186722,
+      "lr_f1_cb": 0.6962025316455697,
+      "lr_macro_f1": 0.7740271917487107,
+      "lr_roc_auc": 0.868421052631579,
+      "svm_accuracy": 0.8215767634854771,
+      "svm_f1_cb": 0.6906474820143885,
+      "svm_macro_f1": 0.782641525263754,
+      "svm_roc_auc": 0.8614035087719298,
+      "phobert_accuracy": 0.7717842323651453,
+      "phobert_f1_cb": 0.6496815286624203,
+      "phobert_macro_f1": 0.7402253797158256,
+      "phobert_roc_auc": 0.8573934837092732
+    },
+    {
+      "source": "Thanh Niên",
+      "n_test": 566,
+      "n_train": 2795,
+      "clickbait_count": 162,
+      "non_clickbait_count": 404,
+      "clickbait_ratio": 0.2862190812720848,
+      "lr_accuracy": 0.8180212014134276,
+      "lr_f1_cb": 0.6869300911854104,
+      "lr_macro_f1": 0.7793305499513603,
+      "lr_roc_auc": 0.8831438699425498,
+      "svm_accuracy": 0.8180212014134276,
+      "svm_f1_cb": 0.6334519572953736,
+      "svm_macro_f1": 0.7562089398697784,
+      "svm_roc_auc": 0.8784684023957952,
+      "phobert_accuracy": 0.8197879858657244,
+      "phobert_f1_cb": 0.6927710843373494,
+      "phobert_macro_f1": 0.7826355421686747,
+      "phobert_roc_auc": 0.867681212565701
+    },
+    {
+      "source": "Báo Mới",
+      "n_test": 709,
+      "n_train": 2615,
+      "clickbait_count": 143,
+      "non_clickbait_count": 566,
+      "clickbait_ratio": 0.2016925246826516,
+      "lr_accuracy": 0.8645980253878702,
+      "lr_f1_cb": 0.6595744680851063,
+      "lr_macro_f1": 0.7875337129157927,
+      "lr_roc_auc": 0.9064098445723887,
+      "svm_accuracy": 0.8815232722143864,
+      "svm_f1_cb": 0.6585365853658537,
+      "svm_macro_f1": 0.7934321152085242,
+      "svm_roc_auc": 0.9007388371345969,
+      "phobert_accuracy": 0.8504936530324401,
+      "phobert_f1_cb": 0.6159420289855072,
+      "phobert_macro_f1": 0.761561207137237,
+      "phobert_roc_auc": 0.8997010057080729
+    },
+    {
+      "source": "VnExpress",
+      "n_test": 608,
+      "n_train": 2752,
+      "clickbait_count": 88,
+      "non_clickbait_count": 520,
+      "clickbait_ratio": 0.14473684210526316,
+      "lr_accuracy": 0.78125,
+      "lr_f1_cb": 0.5163636363636364,
+      "lr_macro_f1": 0.6875123176504685,
+      "lr_roc_auc": 0.8683347902097902,
+      "svm_accuracy": 0.8207236842105263,
+      "svm_f1_cb": 0.5281385281385281,
+      "svm_macro_f1": 0.7087393148306853,
+      "svm_roc_auc": 0.8571678321678322,
+      "phobert_accuracy": 0.8322368421052632,
+      "phobert_f1_cb": 0.5188679245283019,
+      "phobert_macro_f1": 0.7086371495151469,
+      "phobert_roc_auc": 0.8350743006993007
+    }
+  ]
+}

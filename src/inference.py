@@ -548,7 +548,8 @@ class ClickbaitInferenceEngine:
                 else svm_prob
             )
 
-        ensemble_prob = 0.35 * svm_prob + 0.20 * lr_prob + 0.22 * bilstm_prob + 0.23 * textcnn_prob
+        # Trọng số Hybrid Ensemble được tối ưu trên tập Validation (val.csv): SVM=0.20, LR=0.25, BiLSTM=0.05, TextCNN=0.50
+        ensemble_prob = 0.20 * svm_prob + 0.25 * lr_prob + 0.05 * bilstm_prob + 0.50 * textcnn_prob
 
         phobert_prob: Optional[float] = None
         if include_phobert or "PhoBERT" in model_choice:
@@ -673,7 +674,7 @@ class ClickbaitInferenceEngine:
             pred = self.predict_single(
                 title=title,
                 lead_paragraph=lead,
-                model_choice="Ensemble (Khuyên dùng)",
+                model_choice="TF-IDF + Logistic Regression",
                 sensitivity=sensitivity,
                 include_phobert=False,
             )
@@ -889,12 +890,12 @@ class ClickbaitInferenceEngine:
             first_sent = re.split(r"(?<=[.!?])\s+", lead_clean.strip())[0]
             # Rút gọn mệnh đề chính của câu đầu sapo nếu quá dài
             clauses = [c.strip() for c in first_sent.split(",") if len(c.strip().split()) >= 4]
-            if len(clauses) >= 2 and len(first_sent) > 95:
+            if len(clauses) >= 2 and len(first_sent) > 125:
                 candidate = f"{clauses[0]}, {clauses[1]}"
             else:
                 candidate = first_sent.rstrip(".!?")
-            if len(candidate) > 105:
-                candidate = candidate[:102].rsplit(" ", 1)[0] + "..."
+            if len(candidate) > 135:
+                candidate = candidate[:132].rsplit(" ", 1)[0] + "..."
             if candidate:
                 return candidate[0].upper() + candidate[1:]
 

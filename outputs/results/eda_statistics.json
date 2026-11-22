@@ -1,67 +1,67 @@
 {
   "label_counts": {
-    "non-clickbait": 2349,
-    "clickbait": 1065
+    "non-clickbait": 2327,
+    "clickbait": 1048
   },
   "source_vs_label": {
     "clickbait": {
       "24h": 248,
-      "Báo Mới": 148,
+      "Báo Mới": 143,
       "Kênh14": 40,
-      "SaoStar": 186,
-      "Thanh Niên": 172,
+      "SaoStar": 185,
+      "Thanh Niên": 162,
       "Tuổi Trẻ": 70,
-      "VietNamNet": 113,
+      "VietNamNet": 112,
       "VnExpress": 88
     },
     "non-clickbait": {
       "24h": 316,
-      "Báo Mới": 583,
+      "Báo Mới": 566,
       "Kênh14": 12,
-      "SaoStar": 100,
+      "SaoStar": 98,
       "Thanh Niên": 404,
       "Tuổi Trẻ": 171,
-      "VietNamNet": 243,
+      "VietNamNet": 240,
       "VnExpress": 520
     }
   },
   "source_clickbait_pct": {
     "VnExpress": 14.47,
-    "Báo Mới": 20.25,
+    "Báo Mới": 20.17,
+    "Thanh Niên": 28.62,
     "Tuổi Trẻ": 29.05,
-    "Thanh Niên": 29.86,
-    "VietNamNet": 31.74,
+    "VietNamNet": 31.82,
     "24h": 43.97,
-    "SaoStar": 65.03,
+    "SaoStar": 65.37,
     "Kênh14": 76.92
   },
   "category_vs_label": {
     "clickbait": {
-      "Chính trị & An ninh": 29,
+      "Chính trị & An ninh": 19,
       "Công nghệ & Khoa học": 78,
       "Du lịch & Ẩm thực": 47,
       "Giáo dục & Học đường": 37,
-      "Giải trí & Showbiz": 168,
+      "Giải trí & Showbiz": 167,
       "Kinh doanh & Kinh tế": 64,
-      "Other": 300,
+      "Other": 299,
       "Quốc tế": 60,
       "Sức khỏe & Đời sống": 130,
-      "Thể thao": 84,
+      "Thể thao": 80,
       "Tin tức tổng hợp": 8,
       "Văn hóa & Nghệ thuật": 10,
-      "Xe & Vận tải": 50
+      "Xe & Vận tải": 49
     },
     "non-clickbait": {
       "Chính trị & An ninh": 144,
-      "Công nghệ & Khoa học": 142,
+      "Công nghệ & Khoa học": 141,
       "Du lịch & Ẩm thực": 62,
       "Giáo dục & Học đường": 123,
-      "Giải trí & Showbiz": 70,
+      "Giải trí & Showbiz": 69,
       "Kinh doanh & Kinh tế": 140,
       "Other": 817,
       "Quốc tế": 181,
-      "Sức khỏe & Đời sống": 98,
-      "Thể thao": 241,
+      "Sức khỏe & Đời sống": 97,
+      "Thể thao": 222,
       "Tin tức tổng hợp": 189,
       "Văn hóa & Nghệ thuật": 55,
       "Xe & Vận tải": 87
@@ -69,63 +69,63 @@
   },
   "category_clickbait_pct": {
     "Tin tức tổng hợp": 4.06,
+    "Chính trị & An ninh": 11.66,
     "Văn hóa & Nghệ thuật": 15.38,
-    "Chính trị & An ninh": 16.76,
     "Giáo dục & Học đường": 23.12,
     "Quốc tế": 24.9,
-    "Thể thao": 25.85,
-    "Other": 26.86,
+    "Thể thao": 26.49,
+    "Other": 26.79,
     "Kinh doanh & Kinh tế": 31.37,
-    "Công nghệ & Khoa học": 35.45,
-    "Xe & Vận tải": 36.5,
+    "Công nghệ & Khoa học": 35.62,
+    "Xe & Vận tải": 36.03,
     "Du lịch & Ẩm thực": 43.12,
-    "Sức khỏe & Đời sống": 57.02,
-    "Giải trí & Showbiz": 70.59
+    "Sức khỏe & Đời sống": 57.27,
+    "Giải trí & Showbiz": 70.76
   },
   "length_stats": {
     "title_word_count_mean": {
-      "clickbait": 13.98,
-      "non-clickbait": 13.68
+      "clickbait": 14.09,
+      "non-clickbait": 13.72
     },
     "title_word_count_std": {
-      "clickbait": 4.44,
-      "non-clickbait": 3.64
+      "clickbait": 4.33,
+      "non-clickbait": 3.62
     },
     "title_word_count_median": {
       "clickbait": 14.0,
       "non-clickbait": 14.0
     },
     "title_char_len_mean": {
-      "clickbait": 62.27,
-      "non-clickbait": 61.41
+      "clickbait": 62.76,
+      "non-clickbait": 61.53
     },
     "title_char_len_std": {
-      "clickbait": 20.09,
-      "non-clickbait": 16.3
+      "clickbait": 19.62,
+      "non-clickbait": 16.26
     },
     "title_char_len_median": {
-      "clickbait": 62.0,
+      "clickbait": 63.0,
       "non-clickbait": 61.0
     },
     "lead_word_count_mean": {
-      "clickbait": 32.98,
-      "non-clickbait": 36.72
+      "clickbait": 33.06,
+      "non-clickbait": 36.82
     },
     "lead_word_count_std": {
-      "clickbait": 12.73,
-      "non-clickbait": 13.24
+      "clickbait": 12.77,
+      "non-clickbait": 13.23
     },
     "lead_word_count_median": {
       "clickbait": 31.0,
       "non-clickbait": 34.0
     },
     "lead_char_len_mean": {
-      "clickbait": 149.54,
-      "non-clickbait": 168.24
+      "clickbait": 149.88,
+      "non-clickbait": 168.39
     },
     "lead_char_len_std": {
-      "clickbait": 57.43,
-      "non-clickbait": 60.5
+      "clickbait": 57.62,
+      "non-clickbait": 60.34
     },
     "lead_char_len_median": {
       "clickbait": 141.0,
@@ -136,62 +136,62 @@
     {
       "Feature": "Dấu chấm hỏi (?)",
       "Label": "non-clickbait",
-      "Rate (%)": 3.4057045551298426
+      "Rate (%)": 3.4379028792436617
     },
     {
       "Feature": "Dấu chấm hỏi (?)",
       "Label": "clickbait",
-      "Rate (%)": 20.375586854460092
+      "Rate (%)": 20.610687022900763
     },
     {
       "Feature": "Dấu chấm than (!)",
       "Label": "non-clickbait",
-      "Rate (%)": 0.29799914857386123
+      "Rate (%)": 0.30081650193382037
     },
     {
       "Feature": "Dấu chấm than (!)",
       "Label": "clickbait",
-      "Rate (%)": 1.784037558685446
+      "Rate (%)": 1.8129770992366412
     },
     {
       "Feature": "Dấu ngoặc kép/đơn (\" / ')",
       "Label": "non-clickbait",
-      "Rate (%)": 11.66453810131971
+      "Rate (%)": 11.688869789428448
     },
     {
       "Feature": "Dấu ngoặc kép/đơn (\" / ')",
       "Label": "clickbait",
-      "Rate (%)": 32.11267605633803
+      "Rate (%)": 32.44274809160305
     },
     {
       "Feature": "Chứa con số (0-9)",
       "Label": "non-clickbait",
-      "Rate (%)": 40.44274159216688
+      "Rate (%)": 40.39535883111302
     },
     {
       "Feature": "Chứa con số (0-9)",
       "Label": "clickbait",
-      "Rate (%)": 31.36150234741784
+      "Rate (%)": 31.774809160305345
     },
     {
       "Feature": "Dấu ba chấm (...)",
       "Label": "non-clickbait",
-      "Rate (%)": 0.21285653469561516
+      "Rate (%)": 0.21486892995272885
     },
     {
       "Feature": "Dấu ba chấm (...)",
       "Label": "clickbait",
-      "Rate (%)": 0.9389671361502347
+      "Rate (%)": 0.9541984732824428
     },
     {
       "Feature": "Từ viết hoa (ALL CAPS)",
       "Label": "non-clickbait",
-      "Rate (%)": 22.690506598552577
+      "Rate (%)": 22.862054146970348
     },
     {
       "Feature": "Từ viết hoa (ALL CAPS)",
       "Label": "clickbait",
-      "Rate (%)": 12.582159624413144
+      "Rate (%)": 12.69083969465649
     }
   ]
 }

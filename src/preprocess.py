@@ -23,9 +23,10 @@ import unicodedata
 from pathlib import Path
 from typing import Tuple, Dict, List
 
+from difflib import SequenceMatcher
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedShuffleSplit
+from sklearn.model_selection import StratifiedShuffleSplit, StratifiedGroupKFold
 
 try:
     from pyvi import ViTokenizer
@@ -33,11 +34,13 @@ try:
 except ImportError:
     HAS_PYVI = False
 
-try:
-    from underthesea import word_tokenize as uts_word_tokenize
-    HAS_UTS = True
-except ImportError:
-    HAS_UTS = False
+HAS_UTS = False
+if not HAS_PYVI:
+    try:
+        from underthesea import word_tokenize as uts_word_tokenize
+        HAS_UTS = True
+    except ImportError:
+        HAS_UTS = False
 
 
 # Tập ký tự tiếng Việt viết thường và viết hoa đầy đủ (tránh lỗi dải Unicode [a-zà-ỹ] ăn nhầm chữ hoa Đ, Ă, Â...)
@@ -329,8 +332,82 @@ def run_preprocessing_pipeline(
     print("=" * 80)
 
     # 3. Áp dụng làm sạch văn bản
+    raw_total_samples = int(len(df))
     df["title_clean"] = df["title"].apply(clean_title)
     df["lead_clean"] = df["lead_paragraph"].apply(clean_lead_paragraph)
+
+    # 3b. Làm sạch trước khi chia tập theo yêu cầu phản biện:
+    # - Loại bỏ 25 trang chuyên mục/bảng xếp hạng tĩnh bị cào nhầm (15 trang bóng đá Báo Mới -giai-dau-*.epi + 10 trang danh mục Thanh Niên)
+    is_static_hub = df["publish_datetime"].isna() & (
+        df["url"].fillna("").str.contains(r"-giai-dau-\d+\.epi$", regex=True)
+        | (df["source"] == "Thanh Niên")
+    )
+    static_hub_ids = df[is_static_hub]["id"].tolist()
+    df = df[~is_static_hub].copy()
+    print(f"[PREPROCESS] Đã loại bỏ {len(static_hub_ids)} trang chuyên mục/bảng xếp hạng tĩnh.")
+
+    # - Loại bỏ 7 cặp tiêu đề trùng lặp nhưng mâu thuẫn nhãn giữa các nguồn báo (14 bản ghi)
+    title_grp = df.groupby("title_clean")
+    conflict_titles = {k for k, g in title_grp if g["label"].nunique() > 1}
+    conflict_rows_df = df[df["title_clean"].isin(conflict_titles)]
+    conflict_ids = conflict_rows_df["id"].tolist()
+    df = df[~df["title_clean"].isin(conflict_titles)].reset_index(drop=True)
+    print(
+        f"[PREPROCESS] Đã loại bỏ {len(conflict_titles)} cặp tiêu đề mâu thuẫn nhãn "
+        f"({len(conflict_ids)} bản ghi). Còn lại {len(df)} mẫu sạch."
+    )
+
+    # - Gom cụm các tiêu đề trùng hoặc gần trùng (Union-Find clustering) để đặt cùng một tập khi chia dữ liệu
+    df["title_norm"] = (
+        df["title_clean"]
+        .str.lower()
+        .str.replace(r"[^\w\s]", " ", regex=True)
+        .str.replace(r"\s+", " ", regex=True)
+        .str.strip()
+    )
+    token_sets = [set(s.split()) for s in df["title_norm"]]
+    norms = df["title_norm"].tolist()
+    n_samples = len(df)
+    parent = list(range(n_samples))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(a: int, b: int) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for i in range(n_samples):
+        ti = token_sets[i]
+        ni = norms[i]
+        for j in range(i + 1, n_samples):
+            if ni == norms[j]:
+                _union(i, j)
+                continue
+            tj = token_sets[j]
+            if not ti or not tj:
+                continue
+            inter = len(ti & tj)
+            if inter >= 4:
+                jacc = inter / len(ti | tj)
+                if jacc >= 0.75 or (jacc >= 0.60 and SequenceMatcher(None, ni, norms[j]).ratio() >= 0.85):
+                    _union(i, j)
+
+    roots = [_find(i) for i in range(n_samples)]
+    unique_roots = {r: idx for idx, r in enumerate(sorted(set(roots)))}
+    df["group_id"] = [unique_roots[r] for r in roots]
+
+    cluster_sizes = pd.Series(df["group_id"]).value_counts()
+    multi_clusters_count = int((cluster_sizes > 1).sum())
+    multi_articles_count = int(cluster_sizes[cluster_sizes > 1].sum())
+    print(
+        f"[PREPROCESS] Gom cụm tiêu đề trùng & gần trùng: {len(unique_roots)} cụm độc lập "
+        f"({multi_clusters_count} cụm đa bài chứa {multi_articles_count} bài báo)."
+    )
 
     # 4. Tách từ tiếng Việt (Word Segmentation)
     print("[PREPROCESS] Đang tách từ tiếng Việt (Word Segmentation bằng PyVi)...")
@@ -365,17 +442,21 @@ def run_preprocessing_pipeline(
             "lead_seg": row["lead_seg"][:120],
         })
 
-    # 8. Chia tập dữ liệu 70% Train - 15% Validation - 15% Test (StratifiedShuffleSplit, random_state=42)
-    sss1 = StratifiedShuffleSplit(n_splits=1, test_size=0.30, random_state=random_state)
-    train_idx, temp_idx = next(sss1.split(df, df["label_id"]))
+    # 8. Chia tập dữ liệu 70% Train - 15% Validation - 15% Test theo Cụm tiêu đề (StratifiedGroupKFold)
+    # Đảm bảo 100% các bài báo trùng hoặc gần trùng tiêu đề nằm trong cùng một tập
+    sgkf = StratifiedGroupKFold(n_splits=20, shuffle=True, random_state=random_state)
+    fold_assign = np.zeros(len(df), dtype=int)
+    for fold_idx, (_, fold_test_idx) in enumerate(sgkf.split(df, df["label_id"], df["group_id"])):
+        fold_assign[fold_test_idx] = fold_idx
 
-    temp_df = df.iloc[temp_idx].reset_index(drop=True)
-    sss2 = StratifiedShuffleSplit(n_splits=1, test_size=0.50, random_state=random_state)
-    val_rel_idx, test_rel_idx = next(sss2.split(temp_df, temp_df["label_id"]))
+    train_df = df[np.isin(fold_assign, list(range(0, 14)))].reset_index(drop=True)
+    val_df = df[np.isin(fold_assign, [14, 15, 16])].reset_index(drop=True)
+    test_df = df[np.isin(fold_assign, [17, 18, 19])].reset_index(drop=True)
 
-    train_df = df.iloc[train_idx].reset_index(drop=True)
-    val_df = temp_df.iloc[val_rel_idx].reset_index(drop=True)
-    test_df = temp_df.iloc[test_rel_idx].reset_index(drop=True)
+    # Kiểm tra chéo 0% rò rỉ cụm giữa các tập
+    assert len(set(train_df["group_id"]) & set(val_df["group_id"])) == 0
+    assert len(set(train_df["group_id"]) & set(test_df["group_id"])) == 0
+    assert len(set(val_df["group_id"]) & set(test_df["group_id"])) == 0
 
     # Lưu ra đĩa
     df.to_csv(os.path.join(output_dir, "full_processed.csv"), index=False, encoding="utf-8")
@@ -384,8 +465,18 @@ def run_preprocessing_pipeline(
     test_df.to_csv(os.path.join(output_dir, "test.csv"), index=False, encoding="utf-8")
 
     split_summary = {
+        "raw_total_samples": raw_total_samples,
+        "static_hub_removed_count": len(static_hub_ids),
+        "static_hub_removed_ids": static_hub_ids,
+        "conflict_pairs_removed_count": len(conflict_titles),
+        "conflict_rows_removed_count": len(conflict_ids),
+        "conflict_rows_removed_ids": conflict_ids,
         "total_samples": int(len(df)),
-        "missing_lead_ids": missing_lead_ids,
+        "total_unique_groups": int(len(unique_roots)),
+        "multi_article_groups_count": multi_clusters_count,
+        "multi_article_samples_count": multi_articles_count,
+        "cross_split_group_leakage": 0,
+        "missing_lead_ids": [i for i in missing_lead_ids if i in set(df["id"])],
         "vnexpress_glued_fixed_count": int(vne_fixed_count),
         "baomoi_suffix_fixed_count": int(bm_fixed_count),
         "splits": {
@@ -394,18 +485,21 @@ def run_preprocessing_pipeline(
                 "clickbait": int(train_df["label_id"].sum()),
                 "non_clickbait": int((train_df["label_id"] == 0).sum()),
                 "clickbait_ratio": float(train_df["label_id"].mean()),
+                "unique_groups": int(train_df["group_id"].nunique()),
             },
             "val": {
                 "total": int(len(val_df)),
                 "clickbait": int(val_df["label_id"].sum()),
                 "non_clickbait": int((val_df["label_id"] == 0).sum()),
                 "clickbait_ratio": float(val_df["label_id"].mean()),
+                "unique_groups": int(val_df["group_id"].nunique()),
             },
             "test": {
                 "total": int(len(test_df)),
                 "clickbait": int(test_df["label_id"].sum()),
                 "non_clickbait": int((test_df["label_id"] == 0).sum()),
                 "clickbait_ratio": float(test_df["label_id"].mean()),
+                "unique_groups": int(test_df["group_id"].nunique()),
             },
         },
         "vnexpress_examples": vne_examples,
@@ -416,10 +510,10 @@ def run_preprocessing_pipeline(
     with open(os.path.join(results_dir, "preprocessing_summary.json"), "w", encoding="utf-8") as f:
         json.dump(split_summary, f, ensure_ascii=False, indent=2)
 
-    print("\n[PREPROCESS] Thống kê phân chia dữ liệu (70/15/15 Stratified):")
+    print("\n[PREPROCESS] Thống kê phân chia dữ liệu theo cụm (70/15/15 StratifiedGroupKFold, 0% rò rỉ):")
     for split_name, info in split_summary["splits"].items():
         print(
-            f"  - {split_name.upper():5s}: {info['total']:4d} mẫu | "
+            f"  - {split_name.upper():5s}: {info['total']:4d} mẫu ({info['unique_groups']:4d} cụm) | "
             f"Clickbait: {info['clickbait']:4d} ({info['clickbait_ratio']*100:.2f}%) | "
             f"Non-clickbait: {info['non_clickbait']:4d} ({(1-info['clickbait_ratio'])*100:.2f}%)"
         )

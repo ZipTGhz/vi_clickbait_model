@@ -413,7 +413,7 @@ def plot_evaluation_charts(
 
     # 2. Vẽ Đường cong ROC (ROC Curve) gộp chung trên 1 đồ thị
     fig, ax = plt.subplots(figsize=(10.5, 7.5), dpi=180)
-    cmap = plt.cm.get_cmap("tab10", len(main_keys))
+    cmap = plt.get_cmap("tab10")
 
     for idx, key in enumerate(main_keys):
         info = predictions_dict[key]
