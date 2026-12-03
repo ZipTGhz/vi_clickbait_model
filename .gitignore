@@ -1,6 +1,22 @@
-/venv
-/__pycache__
-*.md
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
 *.pyc
+.ipynb_checkpoints/
+
+# Environment variables
+.env
+
+# IDE
+.idea/
+.vscode/
+data/images/
 *.docx
-*.pyc
+
+# Markdown files except README.md
+*.md
+!README.md

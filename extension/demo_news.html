@@ -3,209 +3,425 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Báo Điện Tử Việt Nam 24/7 — Trang Thử Nghiệm VN Anti-Clickbait Extension</title>
+  <meta name="color-scheme" content="light dark" />
+  <title>Tin Việt 24/7 — Trang thử nghiệm Anti-Clickbait VN</title>
+  <link rel="stylesheet" href="content.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #f1f5f9;
-      color: #0f172a;
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      line-height: 1.55;
+    @layer reset, tokens, base, components;
+
+    @layer reset {
+      :where(html, body, header, main, section, aside, article, h1, h2, h3, p, div, span, a, label, input) {
+        box-sizing: border-box;
+      }
+
+      :where(body, h1, h2, h3, p) {
+        margin: 0;
+      }
     }
-    .topbar {
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 12px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+
+    @layer tokens {
+      :root {
+        color-scheme: light dark;
+
+        --font-sans: "Be Vietnam Pro", "IBM Plex Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --font-serif: "Newsreader", "Merriweather", "Noto Serif", "Times New Roman", serif;
+        --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+        --bg-page-light: #f7f4ee;
+        --bg-surface-light: #fdfbf7;
+        --bg-raised-light: #efe9df;
+        --border-hairline-light: rgb(31 27 22 / 0.11);
+        --border-strong-light: rgb(31 27 22 / 0.20);
+        --text-primary-light: #1f1b16;
+        --text-secondary-light: #574f45;
+        --text-muted-light: #70675b;
+        --accent-light: #b83227;
+        --sem-clean-light: #1e7a46;
+        --sem-clean-bg-light: rgb(30 122 70 / 0.10);
+
+        --bg-page-dark: #161513;
+        --bg-surface-dark: #1d1b18;
+        --bg-raised-dark: #272420;
+        --border-hairline-dark: rgb(239 233 222 / 0.11);
+        --border-strong-dark: rgb(239 233 222 / 0.22);
+        --text-primary-dark: #efe9de;
+        --text-secondary-dark: #b6afa2;
+        --text-muted-dark: #938c80;
+        --accent-dark: #e05a4f;
+        --sem-clean-dark: #4cc38a;
+        --sem-clean-bg-dark: rgb(76 195 138 / 0.14);
+
+        --bg-page: var(--bg-page-light);
+        --bg-surface: var(--bg-surface-light);
+        --bg-raised: var(--bg-raised-light);
+        --border-hairline: var(--border-hairline-light);
+        --border-strong: var(--border-strong-light);
+        --text-primary: var(--text-primary-light);
+        --text-secondary: var(--text-secondary-light);
+        --text-muted: var(--text-muted-light);
+        --accent: var(--accent-light);
+        --sem-clean: var(--sem-clean-light);
+        --sem-clean-bg: var(--sem-clean-bg-light);
+
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        accent-color: var(--accent);
+        scrollbar-color: var(--text-muted) var(--bg-page);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-page: var(--bg-page-dark);
+          --bg-surface: var(--bg-surface-dark);
+          --bg-raised: var(--bg-raised-dark);
+          --border-hairline: var(--border-hairline-dark);
+          --border-strong: var(--border-strong-dark);
+          --text-primary: var(--text-primary-dark);
+          --text-secondary: var(--text-secondary-dark);
+          --text-muted: var(--text-muted-dark);
+          --accent: var(--accent-dark);
+          --sem-clean: var(--sem-clean-dark);
+          --sem-clean-bg: var(--sem-clean-bg-dark);
+        }
+      }
+
+      @supports (color: light-dark(white, black)) {
+        :root {
+          --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+          --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+          --bg-raised: light-dark(var(--bg-raised-light), var(--bg-raised-dark));
+          --border-hairline: light-dark(var(--border-hairline-light), var(--border-hairline-dark));
+          --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+          --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+          --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+          --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+          --accent: light-dark(var(--accent-light), var(--accent-dark));
+          --sem-clean: light-dark(var(--sem-clean-light), var(--sem-clean-dark));
+          --sem-clean-bg: light-dark(var(--sem-clean-bg-light), var(--sem-clean-bg-dark));
+        }
+      }
     }
-    .topbar-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+
+    @layer base {
+      body {
+        background-color: var(--bg-page);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        line-height: 1.55;
+        text-align: start;
+      }
+
+      :where(a, button, input, [tabindex]):focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
     }
-    .logo-badge {
-      background: #dc2626;
-      color: #fff;
-      font-weight: 900;
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-size: 16px;
-      letter-spacing: 0.5px;
-    }
-    .topbar-controls {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 13px;
-    }
-    .ctrl-pill {
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #e2e8f0;
-      padding: 6px 12px;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    .container {
-      max-width: 1120px;
-      margin: 22px auto;
-      padding: 0 18px;
-      display: grid;
-      grid-template-columns: 2.2fr 1fr;
-      gap: 22px;
-    }
-    @media (max-width: 860px) {
-      .container { grid-template-columns: 1fr; }
-    }
-    .guide-banner {
-      grid-column: 1 / -1;
-      background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
-      color: #fff;
-      padding: 16px 22px;
-      border-radius: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      box-shadow: 0 4px 15px rgba(30, 58, 138, 0.2);
-    }
-    .news-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 14px;
-      transition: box-shadow 0.2s ease, transform 0.15s ease;
-    }
-    .news-card:hover {
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
-    }
-    .meta-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: #64748b;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    .cat-tag {
-      background: #f1f5f9;
-      color: #334155;
-      padding: 2px 8px;
-      border-radius: 5px;
-      font-weight: 700;
-    }
-    h2.title-news, h3.title-news {
-      font-size: 18px;
-      font-weight: 700;
-      line-height: 1.4;
-      margin-bottom: 8px;
-    }
-    h2.title-news a, h3.title-news a {
-      color: #0f172a;
-      text-decoration: none;
-    }
-    h2.title-news a:hover, h3.title-news a:hover {
-      color: #1d4ed8;
-    }
-    p.description {
-      font-size: 14px;
-      color: #475569;
-      line-height: 1.55;
-    }
-    /* KHUNG ĐỌC BÀI CHI TIẾT (TẦNG 2) */
-    .detail-box {
-      background: #ffffff;
-      border: 2px solid #cbd5e1;
-      border-radius: 14px;
-      padding: 20px;
-      position: sticky;
-      top: 72px;
-      height: fit-content;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
-    }
-    .detail-badge {
-      display: inline-block;
-      background: #dbeafe;
-      color: #1d4ed8;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    h1.title-detail {
-      font-size: 20px;
-      font-weight: 800;
-      color: #0f172a;
-      line-height: 1.38;
-      margin-bottom: 10px;
-    }
-    .detail-sapo {
-      font-size: 14.5px;
-      font-weight: 600;
-      color: #334155;
-      background: #f8fafc;
-      padding: 12px 14px;
-      border-left: 4px solid #3b82f6;
-      border-radius: 6px;
-      margin-bottom: 12px;
-    }
-    .detail-body {
-      font-size: 14px;
-      color: #475569;
-      line-height: 1.65;
+
+    @layer components {
+      .topbar {
+        background-color: var(--bg-surface);
+        border-block-end: 1px solid var(--border-hairline);
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 100;
+      }
+
+      .topbar-inner {
+        max-inline-size: 72rem;
+        margin-inline: auto;
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+      }
+
+      .topbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .logo-badge {
+        font-family: var(--font-serif);
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        padding-inline-end: 0.75rem;
+        border-inline-end: 1px solid var(--border-strong);
+      }
+
+      .topbar-sub {
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+      }
+
+      .topbar-controls {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font-size: 0.8125rem;
+      }
+
+      .ctrl-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.75rem;
+        border-radius: 8px;
+        background-color: var(--bg-raised);
+        border: 1px solid var(--border-hairline);
+        color: var(--text-primary);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .ctrl-toggle[hidden] {
+        display: none;
+      }
+
+      .topbar-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .topbar-link:hover {
+        color: var(--text-primary);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .container {
+        max-inline-size: 72rem;
+        margin: 1.5rem auto 4rem;
+        padding-inline: 1.5rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      @media (max-width: 860px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .guide-banner {
+        grid-column: 1 / -1;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-inline-start: 2px solid var(--accent);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .guide-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-block-end: 0.25rem;
+      }
+
+      .guide-copy {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        max-inline-size: 52rem;
+      }
+
+      .ext-detect-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.375rem 0.75rem;
+        border-radius: 6px;
+        background-color: var(--sem-clean-bg);
+        color: var(--sem-clean);
+        font-size: 0.8125rem;
+        font-weight: 500;
+      }
+
+      .status-dot-inline {
+        inline-size: 0.375rem;
+        block-size: 0.375rem;
+        border-radius: 50%;
+        background-color: currentColor;
+        flex-shrink: 0;
+      }
+
+      .news-feed {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .news-card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        padding: 1.25rem;
+        transition: border-color 150ms var(--ease-out);
+      }
+
+      .news-card:hover {
+        border-color: var(--border-strong);
+      }
+
+      .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        margin-block-end: 0.5rem;
+      }
+
+      .cat-tag {
+        background-color: var(--bg-raised);
+        color: var(--text-secondary);
+        padding: 0.125rem 0.5rem;
+        border-radius: 6px;
+        font-weight: 500;
+      }
+
+      .meta-time {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .title-news {
+        font-family: var(--font-serif);
+        font-size: 1.1875rem;
+        font-weight: 500;
+        line-height: 1.38;
+        margin-block-end: 0.5rem;
+        text-wrap: balance;
+      }
+
+      .title-news a {
+        color: var(--text-primary);
+        text-decoration: none;
+      }
+
+      .title-news a:hover {
+        color: var(--accent);
+      }
+
+      p.description {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        line-height: 1.55;
+        text-wrap: pretty;
+      }
+
+      /* Khung đọc bài chi tiết (Tầng 2) */
+      .detail-box {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        padding: 1.25rem;
+        position: sticky;
+        inset-block-start: 4.75rem;
+      }
+
+      .detail-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-block-end: 0.5rem;
+      }
+
+      h1.title-detail {
+        font-family: var(--font-serif);
+        font-size: 1.375rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        line-height: 1.32;
+        margin-block-end: 0.75rem;
+        text-wrap: balance;
+      }
+
+      .detail-sapo {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        background-color: var(--bg-raised);
+        padding: 0.75rem 1rem;
+        border-inline-start: 2px solid var(--accent);
+        border-radius: 8px;
+        margin-block-end: 0.75rem;
+      }
+
+      .detail-body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        line-height: 1.6;
+        text-wrap: pretty;
+      }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-brand">
-      <span class="logo-badge">TIN VIỆT 24/7</span>
-      <span style="font-size:13.5px;color:#cbd5e1;">Cổng thông tin giả lập kiểm thử Chrome Extension Chống Clickbait</span>
-    </div>
-    <div class="topbar-controls">
-      <label class="ctrl-pill" id="fallback-blur-Wrap" style="display:none;">
-        <input type="checkbox" id="fallback-blur-toggle" />
-        <span>🙈 Tự động làm mờ (Blur) tít câu view</span>
-      </label>
-      <a href="/" style="color:#38bdf8;text-decoration:none;font-weight:700;">← Quay lại Gradio Hub</a>
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="logo-badge">Tin Việt 24/7</span>
+        <span class="topbar-sub">Cổng tin giả lập kiểm thử Anti-Clickbait VN</span>
+      </div>
+      <div class="topbar-controls">
+        <label class="ctrl-toggle" id="fallback-blur-Wrap" hidden>
+          <input type="checkbox" id="fallback-blur-toggle" />
+          <span>Làm mờ tiêu đề giật tít</span>
+        </label>
+        <a href="/" class="topbar-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
+          </svg>
+          <span>Quay lại Gradio Hub</span>
+        </a>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <div class="guide-banner">
+    <section class="guide-banner" aria-label="Hướng dẫn kiểm thử ba tầng">
       <div>
-        <div style="font-weight:800;font-size:16px;margin-bottom:3px;">
-          🛡️ Trải nghiệm Thực tế Giao diện 3 Tầng của VN Anti-Clickbait Shield
-        </div>
-        <div style="font-size:13px;color:#cbd5e1;">
-          • <b>Tầng 1:</b> Rê chuột vào các nhãn <b>🟢 Không giật tít / 🟡 Chú ý / 🔴 Giật tít</b> cạnh tiêu đề để xem <i>Từ khóa báo động</i>, <i>Tóm tắt Sapo</i> và nút <i>Tháo tít</i>.<br>
-          • <b>Tầng 2:</b> Nhấp vào bất kỳ tiêu đề bài báo nào bên trái để mở khung Đọc Bài Chi Tiết và kích hoạt <b>Thanh Trợ Lý Đọc Báo (Floating Pill)</b> ở góc dưới màn hình.
-        </div>
+        <h2 class="guide-title">Trải nghiệm giao diện ba tầng của Anti-Clickbait VN</h2>
+        <p class="guide-copy">
+          Rê chuột hoặc nhấn vào nhãn cạnh mỗi tiêu đề để xem từ khóa kích động, tóm tắt Sapo và tùy chọn đổi sang tiêu đề trung lập. Nhấp vào bài viết bên dưới để mở khung đọc chi tiết và bảng trợ lý ở góc dưới bên phải.
+        </p>
       </div>
-      <div id="ext-detect-badge" style="background:rgba(34,197,94,0.2);border:1px solid #4ade80;color:#86efac;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:700;">
-        ⚡ Đang kích hoạt AI Scanner...
+      <div id="ext-detect-badge" class="ext-detect-badge" role="status" aria-live="polite">
+        <span class="status-dot-inline" aria-hidden="true"></span>
+        <span id="ext-detect-text">Đang khởi tạo bộ quét</span>
       </div>
-    </div>
+    </section>
 
-    <!-- CỘT TRÁI: DANH SÁCH TIN TỨC (TẦNG 1 IN-PAGE AMBIENT BADGES) -->
-    <section id="news-feed-column">
+    <section id="news-feed-column" class="news-feed" aria-label="Danh sách bài báo">
       <article class="item-news news-card" data-acb-article="1">
-        <div class="meta-row"><span class="cat-tag">Giải trí · Showbiz</span><span>· 10 phút trước · SaoStar</span></div>
+        <div class="meta-row">
+          <span class="cat-tag">Giải trí</span>
+          <span class="meta-time">10 phút trước · SaoStar</span>
+        </div>
         <h3 class="title-news">
           <a href="#read-1" class="article-link" data-idx="0">
             Hé lộ danh tính người đàn ông bí ẩn xuất hiện cùng nữ diễn viên lúc nửa đêm khiến MXH xôn xao!
@@ -217,7 +433,10 @@
       </article>
 
       <article class="item-news news-card" data-acb-article="2">
-        <div class="meta-row"><span class="cat-tag">Kinh tế · Tài chính</span><span>· 25 phút trước · VnExpress</span></div>
+        <div class="meta-row">
+          <span class="cat-tag">Kinh tế</span>
+          <span class="meta-time">25 phút trước · VnExpress</span>
+        </div>
         <h3 class="title-news">
           <a href="#read-2" class="article-link" data-idx="1">
             Ngân hàng Nhà nước giữ nguyên lãi suất điều hành nhằm ổn định thị trường tiền tệ quý IV
@@ -229,7 +448,10 @@
       </article>
 
       <article class="item-news news-card" data-acb-article="3">
-        <div class="meta-row"><span class="cat-tag">Sức khỏe · Đời sống</span><span>· 40 phút trước · Kênh14</span></div>
+        <div class="meta-row">
+          <span class="cat-tag">Sức khỏe</span>
+          <span class="meta-time">40 phút trước · Kênh14</span>
+        </div>
         <h3 class="title-news">
           <a href="#read-3" class="article-link" data-idx="2">
             Chỉ vì một thói quen vào buổi sáng mà 90% người Việt mắc phải, người đàn ông 35 tuổi nhận cái kết đắng!
@@ -241,7 +463,10 @@
       </article>
 
       <article class="item-news news-card" data-acb-article="4">
-        <div class="meta-row"><span class="cat-tag">Giao thông · Đô thị</span><span>· 1 giờ trước · Tuổi Trẻ</span></div>
+        <div class="meta-row">
+          <span class="cat-tag">Giao thông</span>
+          <span class="meta-time">1 giờ trước · Tuổi Trẻ</span>
+        </div>
         <h3 class="title-news">
           <a href="#read-4" class="article-link" data-idx="3">
             Cảng hàng không Vinh tạm dừng khai thác từ ngày 1/7 để nâng cấp đường băng và nhà ga
@@ -253,7 +478,10 @@
       </article>
 
       <article class="item-news news-card" data-acb-article="5">
-        <div class="meta-row"><span class="cat-tag">Đời sống · Khám phá</span><span>· 2 giờ trước · 24h</span></div>
+        <div class="meta-row">
+          <span class="cat-tag">Đời sống</span>
+          <span class="meta-time">2 giờ trước · 24h</span>
+        </div>
         <h3 class="title-news">
           <a href="#read-5" class="article-link" data-idx="4">
             Bất ngờ với thứ quả mọc dại đầy ở quê Việt Nam nhưng được bán giá tiền triệu tại nước ngoài, biết công dụng ai cũng ngỡ ngàng
@@ -265,7 +493,10 @@
       </article>
 
       <article class="item-news news-card" data-acb-article="6">
-        <div class="meta-row"><span class="cat-tag">Công nghệ · Số hóa</span><span>· 3 giờ trước · Thanh Niên</span></div>
+        <div class="meta-row">
+          <span class="cat-tag">Công nghệ</span>
+          <span class="meta-time">3 giờ trước · Thanh Niên</span>
+        </div>
         <h3 class="title-news">
           <a href="#read-6" class="article-link" data-idx="5">
             Bộ Thông tin và Truyền thông công bố chiến lược phát triển hạ tầng dữ liệu số quốc gia đến năm 2030
@@ -277,10 +508,15 @@
       </article>
     </section>
 
-    <!-- CỘT PHẢI: KHUNG ĐỌC BÀI CHI TIẾT (TẦNG 2 READING ASSISTANT) -->
-    <aside>
+    <aside aria-label="Khung đọc bài chi tiết">
       <div class="detail-box">
-        <span class="detail-badge">📖 CHẾ ĐỘ ĐỌC BÀI CHI TIẾT (TẦNG 2)</span>
+        <div class="detail-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          </svg>
+          <span>Chế độ đọc bài chi tiết</span>
+        </div>
         <h1 class="title-detail" data-acb-detail-title id="detail-h1">
           Hé lộ danh tính người đàn ông bí ẩn xuất hiện cùng nữ diễn viên lúc nửa đêm khiến MXH xôn xao!
         </h1>
@@ -288,207 +524,373 @@
           Tối 25/10, đoàn làm phim xác nhận người đi cùng nữ diễn viên tại sân bay Tân Sơn Nhất là trợ lý sản xuất hỗ trợ lịch trình quay quảng cáo.
         </p>
         <div class="detail-body" id="detail-body">
-          <p style="margin-bottom:10px;">
-            Nhấp vào bất kỳ tiêu đề bài báo nào ở cột bên trái để chuyển bài đọc. Thanh <b>Trợ lý Đọc Báo (Floating Pill)</b> ở góc dưới bên phải màn hình sẽ tự động phân tích độ lệch ngữ nghĩa giữa <b>Tiêu đề</b> và <b>Sapo</b> của bài đang đọc.
+          <p>
+            Nhấp vào bất kỳ tiêu đề bài báo nào ở cột bên trái để chuyển bài đọc. Trợ lý đọc báo ở góc dưới bên phải sẽ tự động đối chiếu mức độ lệch ngữ nghĩa giữa tiêu đề và Sapo.
           </p>
           <p>
-            Nếu bài báo có dấu hiệu giật tít câu view, bạn có thể nhấn nút <b>“✨ Tháo tít trên bài”</b> ở góc phải dưới để đổi tiêu đề giật gân phía trên thành tiêu đề trung lập chuẩn báo chí!
+            Nếu bài báo có dấu hiệu giật tít, bạn có thể nhấn Đổi tiêu đề bài để thay thế tiêu đề giật gân phía trên bằng câu tóm tắt trung lập.
           </p>
         </div>
       </div>
     </aside>
   </main>
 
-  <!-- Nếu người dùng mở trang này trực tiếp từ Gradio mà chưa cài Extension vào Chrome,
-       tự động nạp CSS & mô phỏng Content Script kết nối tới /api/predict_batch để trải nghiệm 100% tính năng! -->
-  <link rel="stylesheet" href="content.css" />
   <script>
-    const ARTICLES_DATA = Array.from(document.querySelectorAll(".news-card")).map((card, idx) => ({
-      idx,
-      title: card.querySelector(".title-news a").textContent.trim(),
-      sapo: card.querySelector(".description").textContent.trim()
-    }));
+    (() => {
+      const ARTICLES_DATA = Array.from(document.querySelectorAll(".news-card")).map((card, idx) => ({
+        idx,
+        title: card.querySelector(".title-news a").textContent.trim(),
+        sapo: card.querySelector(".description").textContent.trim()
+      }));
 
-    document.querySelectorAll(".article-link").forEach((link) => {
-      link.addEventListener("click", (e) => {
-        e.preventDefault();
-        const idx = Number(link.dataset.idx || 0);
-        const item = ARTICLES_DATA[idx];
-        if (!item) return;
-        document.getElementById("detail-h1").textContent = item.title;
-        document.getElementById("detail-sapo").textContent = item.sapo;
-        window.dispatchEvent(new CustomEvent("vn-acb-rescan"));
-        if (window.__runFallbackDetailAssistant) {
-          window.__runFallbackDetailAssistant(item.title, item.sapo);
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      function createSvgIcon(name, size = 14) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("width", String(size));
+        svg.setAttribute("height", String(size));
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "1.5");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+
+        const paths = {
+          shield: [
+            "M12 2.5L4.5 5.5V11.2C4.5 16.1 7.7 20.5 12 21.8C16.3 20.5 19.5 16.1 19.5 11.2V5.5L12 2.5Z",
+            "M8.5 12.2H15.5"
+          ],
+          "pen-line": [
+            "M12 20h9",
+            "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"
+          ],
+          flag: [
+            "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",
+            "M4 22v-7"
+          ],
+          check: ["M20 6 9 17l-5-5"],
+          "rotate-ccw": [
+            "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+            "M3 3v5h5"
+          ]
+        };
+
+        for (const d of paths[name] || []) {
+          const p = document.createElementNS(ns, "path");
+          p.setAttribute("d", d);
+          svg.appendChild(p);
         }
-      });
-    });
-
-    // Kiểm tra sau 400ms: nếu Chrome Extension đã được cài đặt thì để Extension xử lý;
-    // nếu chưa cài Extension thì chạy chế độ Live Web Preview gọi thẳng /api/predict_batch của server!
-    setTimeout(async () => {
-      const badgeEl = document.getElementById("ext-detect-badge");
-      if (window.__VN_ACB_INITIALIZED__) {
-        badgeEl.textContent = "✓ Chrome Extension Đã Kích Hoạt Trực Tiếp";
-        return;
+        return svg;
       }
 
-      badgeEl.textContent = "🌐 Chế độ Web Live Preview (Kết nối trực tiếp AI Server)";
-      const blurWrap = document.getElementById("fallback-blur-Wrap");
-      const blurToggle = document.getElementById("fallback-blur-toggle");
-      blurWrap.style.display = "flex";
+      function formatBadgeLabel(pred) {
+        const pct = Math.round(Number(pred.prob_clickbait || 0) * 100);
+        if (pred.badge_level === "red") return `Giật tít · ${pct}%`;
+        if (pred.badge_level === "yellow") return `Chú ý · ${pct}%`;
+        return "Trung lập";
+      }
 
-      let predictionsMap = {};
-      try {
-        const resp = await fetch("/api/predict_batch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            items: ARTICLES_DATA.map(a => ({ id: String(a.idx), title: a.title, lead_paragraph: a.sapo })),
-            sensitivity: 0.50
-          })
+      function formatVerdict(pred) {
+        if (pred.badge_level === "red") return "Giật tít cao";
+        if (pred.badge_level === "yellow") return "Có yếu tố gây tò mò";
+        return "Tiêu đề trung lập";
+      }
+
+      document.querySelectorAll(".article-link").forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          const idx = Number(link.dataset.idx || 0);
+          const item = ARTICLES_DATA[idx];
+          if (!item) return;
+          const h1 = document.getElementById("detail-h1");
+          h1.textContent = item.title;
+          h1.classList.remove("vn-acb-rewritten");
+          document.getElementById("detail-sapo").textContent = item.sapo;
+          window.dispatchEvent(new CustomEvent("vn-acb-rescan"));
+          if (window.__runFallbackDetailAssistant) {
+            void window.__runFallbackDetailAssistant(item.title, item.sapo);
+          }
         });
-        const data = await resp.json();
-        (data.results || []).forEach(r => { predictionsMap[r.id] = r; });
-      } catch (err) {
-        console.warn("Không gọi được /api/predict_batch:", err);
-        return;
-      }
-
-      // Render Badges & Hover Tooltip giống hệt content.js
-      let tt = document.createElement("div");
-      tt.className = "vn-acb-tooltip";
-      tt.style.display = "none";
-      document.body.appendChild(tt);
-      let hideTimer = null;
-
-      tt.addEventListener("mouseenter", () => clearTimeout(hideTimer));
-      tt.addEventListener("mouseleave", () => {
-        tt.classList.remove("vn-acb-visible");
-        setTimeout(() => { tt.style.display = "none"; }, 180);
       });
 
-      function applyAnnotations() {
-        document.querySelectorAll(".vn-acb-badge").forEach(b => b.remove());
-        document.querySelectorAll(".article-link").forEach((link) => {
-          const id = link.dataset.idx;
-          const pred = predictionsMap[id];
-          if (!pred) return;
+      setTimeout(async () => {
+        const detectText = document.getElementById("ext-detect-text");
+        if (window.__VN_ACB_INITIALIZED__) {
+          detectText.textContent = "Chrome Extension đang hoạt động";
+          return;
+        }
 
-          if (blurToggle.checked && pred.is_clickbait) {
-            link.classList.add("vn-acb-blurred-title");
+        const blurWrap = document.getElementById("fallback-blur-Wrap");
+        const blurToggle = document.getElementById("fallback-blur-toggle");
+        const predictionsMap = {};
+
+        try {
+          const resp = await fetch("/api/predict_batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              items: ARTICLES_DATA.map(a => ({ id: String(a.idx), title: a.title, lead_paragraph: a.sapo })),
+              sensitivity: 0.50
+            }),
+            signal: AbortSignal.timeout(4000)
+          });
+          if (!resp.ok) throw new Error("Server unavailable");
+          const data = await resp.json();
+          (data.results || []).forEach(r => { predictionsMap[r.id] = r; });
+          detectText.textContent = "Chế độ Web Live Preview";
+          blurWrap.hidden = false;
+        } catch (_) {
+          detectText.textContent = "Chưa cài Extension hoặc chưa bật Server";
+          return;
+        }
+
+        const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
+        const supportsAnchor =
+          typeof CSS !== "undefined" &&
+          typeof CSS.supports === "function" &&
+          CSS.supports("position-area: block-end");
+
+        const tt = el("div", "vn-acb-tooltip");
+        tt.setAttribute("role", "tooltip");
+        if (supportsPopover) tt.setAttribute("popover", "manual");
+        else tt.style.display = "none";
+        document.body.appendChild(tt);
+
+        let hideTimer = null;
+        let activeBadge = null;
+
+        function hideTt() {
+          if (activeBadge) {
+            activeBadge.setAttribute("aria-expanded", "false");
+            if (supportsAnchor) activeBadge.style.removeProperty("anchor-name");
+            activeBadge = null;
+          }
+          if (supportsPopover) {
+            try {
+              if (tt.matches(":popover-open")) tt.hidePopover();
+            } catch (_) {}
           } else {
-            link.classList.remove("vn-acb-blurred-title");
+            tt.classList.remove("vn-acb-visible");
+            setTimeout(() => {
+              if (!tt.classList.contains("vn-acb-visible")) tt.style.display = "none";
+            }, 180);
+          }
+        }
+
+        tt.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+        tt.addEventListener("mouseleave", () => {
+          hideTimer = setTimeout(hideTt, 180);
+        });
+
+        function openTooltip(badge, link, pred) {
+          clearTimeout(hideTimer);
+          const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
+          const pct = Math.round(Number(pred.prob_clickbait || 0) * 100);
+          const ratio = Math.max(Number(pred.prob_clickbait || 0), 0.04);
+
+          tt.className = `vn-acb-tooltip vn-acb-level-${level}`;
+
+          const header = el("div", "vn-acb-tt-header");
+          const verdict = el("div", "vn-acb-tt-verdict");
+          verdict.append(el("span", "vn-acb-dot"), document.createTextNode(formatVerdict(pred)));
+          header.append(verdict, el("span", "vn-acb-tt-score", `${pct}%`));
+
+          const meter = el("div", "vn-acb-tt-meter");
+          const fill = el("div", "vn-acb-tt-meter-fill");
+          fill.style.setProperty("--vn-acb-ratio", String(ratio));
+          meter.appendChild(fill);
+
+          const nodes = [header, meter];
+
+          const reasonsList = (pred.reasons_vi || []).slice(0, 2);
+          if (reasonsList.length > 0) {
+            const reasonsWrap = el("div", "vn-acb-tt-reasons");
+            for (const r of reasonsList) reasonsWrap.appendChild(el("p", "vn-acb-tt-reason-item", r));
+            nodes.push(reasonsWrap);
           }
 
-          const badge = document.createElement("span");
-          const dot = pred.badge_level === "red" ? "🔴" : pred.badge_level === "yellow" ? "🟡" : "🟢";
-          badge.className = `vn-acb-badge vn-acb-badge-${pred.badge_level}`;
-          badge.innerHTML = `<span>${dot}</span><span>${pred.badge_text}</span>`;
+          const triggers = pred.trigger_words || [];
+          const chipsWrap = el("div", "vn-acb-tt-chips");
+          if (triggers.length > 0) {
+            for (const t of triggers) chipsWrap.appendChild(el("span", "vn-acb-tt-chip", t.word));
+          } else {
+            chipsWrap.appendChild(el("span", "vn-acb-tt-muted", "Không phát hiện từ khóa kích động"));
+          }
+          nodes.push(chipsWrap);
 
-          badge.addEventListener("mouseenter", () => {
-            clearTimeout(hideTimer);
-            const pct = Math.round(pred.prob_clickbait * 100);
-            const barColor = pred.badge_level === "red" ? "#ef4444" : pred.badge_level === "yellow" ? "#f59e0b" : "#22c55e";
-            const chips = (pred.trigger_words || []).map(t => `<span class="vn-acb-tt-chip">⚡ ${t.word}</span>`).join("") || "<span style='color:#94a3b8;font-size:12px;'>Không có từ khóa kích động</span>";
-            const reasons = (pred.reasons_vi || []).map(r => `<div style="margin-bottom:3px;">• ${r}</div>`).join("");
+          const sapoBox = el("div", "vn-acb-tt-sapo");
+          sapoBox.append(
+            el("div", "vn-acb-tt-sapo-label", "Tóm tắt nội dung (Sapo)"),
+            el("div", "vn-acb-tt-sapo-text", pred.quick_summary || "")
+          );
+          nodes.push(sapoBox);
 
-            tt.innerHTML = `
-              <div class="vn-acb-tt-header">
-                <div class="vn-acb-tt-title"><span>${dot}</span><span>${pred.verdict_vi}</span></div>
-                <span style="font-weight:800;color:${barColor};">${pct}%</span>
-              </div>
-              <div class="vn-acb-tt-meter"><div class="vn-acb-tt-meter-fill" style="width:${Math.max(pct, 4)}%;background:${barColor};"></div></div>
-              <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">${reasons}</div>
-              <div>${chips}</div>
-              <div class="vn-acb-tt-section">
-                <div style="font-weight:700;color:#38bdf8;font-size:11.5px;margin-bottom:2px;">💡 Tóm tắt nội dung thật (Sapo):</div>
-                <div>${pred.quick_summary}</div>
-              </div>
-              ${pred.is_clickbait ? `<button class="vn-acb-tt-btn" id="preview-declick-btn">✨ Tháo tít ngay trên trang</button>` : ""}
-            `;
+          if ((pred.is_clickbait || pred.badge_level === "yellow") && pred.declickbait_title) {
+            const actions = el("div", "vn-acb-tt-actions");
+            const dBtn = el("button", "vn-acb-tt-btn vn-acb-tt-btn-primary");
+            dBtn.type = "button";
+            dBtn.append(createSvgIcon("pen-line", 14), el("span", "", "Đổi tiêu đề trung lập"));
+            dBtn.addEventListener("click", () => {
+              link.textContent = pred.declickbait_title;
+              link.classList.add("vn-acb-rewritten");
+              link.classList.remove("vn-acb-blurred-title");
+              dBtn.replaceChildren(createSvgIcon("check", 14), el("span", "", "Đã đổi tiêu đề"));
+              dBtn.disabled = true;
+            });
+            actions.appendChild(dBtn);
+            nodes.push(actions);
+          }
+
+          tt.replaceChildren(...nodes);
+
+          if (activeBadge && activeBadge !== badge) {
+            activeBadge.setAttribute("aria-expanded", "false");
+            if (supportsAnchor) activeBadge.style.removeProperty("anchor-name");
+          }
+          activeBadge = badge;
+          badge.setAttribute("aria-expanded", "true");
+          if (supportsAnchor && supportsPopover) {
+            badge.style.setProperty("anchor-name", "--vn-acb-anchor");
+          }
+
+          if (supportsPopover) {
+            try {
+              if (!tt.matches(":popover-open")) tt.showPopover();
+            } catch (_) {}
+            if (!supportsAnchor) {
+              const rect = badge.getBoundingClientRect();
+              tt.style.inset = "auto";
+              tt.style.margin = "0";
+              tt.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 360))}px`;
+              tt.style.top = `${rect.bottom + 8}px`;
+            }
+          } else {
             tt.style.display = "block";
             const rect = badge.getBoundingClientRect();
-            tt.style.left = `${Math.min(rect.left, window.innerWidth - 366)}px`;
+            tt.style.inset = "auto";
+            tt.style.margin = "0";
+            tt.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 360))}px`;
             tt.style.top = `${rect.bottom + 8}px`;
             requestAnimationFrame(() => tt.classList.add("vn-acb-visible"));
-
-            const dBtn = tt.querySelector("#preview-declick-btn");
-            if (dBtn) {
-              dBtn.onclick = () => {
-                link.textContent = `✨ ${pred.declickbait_title}`;
-                link.classList.remove("vn-acb-blurred-title");
-                dBtn.textContent = "✓ Đã đổi sang tít trung lập";
-              };
-            }
-          });
-
-          badge.addEventListener("mouseleave", () => {
-            hideTimer = setTimeout(() => {
-              tt.classList.remove("vn-acb-visible");
-              setTimeout(() => { tt.style.display = "none"; }, 180);
-            }, 200);
-          });
-
-          link.insertAdjacentElement("afterend", badge);
-        });
-      }
-
-      blurToggle.addEventListener("change", applyAnnotations);
-      applyAnnotations();
-
-      // Render Tầng 2 Floating Pill ở góc phải dưới
-      let pill = null;
-      window.__runFallbackDetailAssistant = async (title, sapo) => {
-        if (pill) pill.remove();
-        const resp = await fetch("/api/predict", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title, lead_paragraph: sapo })
-        });
-        const pred = await resp.json();
-        pill = document.createElement("div");
-        pill.className = "vn-acb-reading-pill";
-        const dot = pred.badge_level === "red" ? "🔴" : pred.badge_level === "yellow" ? "🟡" : "🟢";
-        const accent = pred.badge_level === "red" ? "#f87171" : pred.badge_level === "yellow" ? "#fbbf24" : "#4ade80";
-        let swapped = false;
-
-        pill.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <div style="font-weight:800;font-size:13px;">🛡️ Trợ lý Đọc Báo <span style="color:${accent};">· ${dot} ${pred.badge_text}</span></div>
-          </div>
-          <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">${(pred.reasons_vi && pred.reasons_vi[0]) || ""}</div>
-          ${pred.is_clickbait ? `<div style="background:#1e293b;padding:8px 10px;border-radius:8px;border-left:3px solid #38bdf8;font-size:12px;margin-bottom:8px;"><div style="color:#38bdf8;font-weight:700;font-size:11px;">✨ Tiêu đề trung lập sát nội dung:</div><div style="color:#f8fafc;font-weight:600;margin-top:2px;">“${pred.declickbait_title}”</div></div>` : ""}
-          <div class="vn-acb-pill-actions">
-            ${pred.is_clickbait ? `<button class="vn-acb-pill-btn vn-acb-primary" id="fb-pill-swap">✨ Tháo tít trên bài</button>` : ""}
-            <button class="vn-acb-pill-btn" id="fb-pill-report">🚩 Báo nhầm lẫn</button>
-          </div>
-        `;
-        document.body.appendChild(pill);
-
-        const swapBtn = pill.querySelector("#fb-pill-swap");
-        if (swapBtn) {
-          swapBtn.onclick = () => {
-            const h1 = document.getElementById("detail-h1");
-            if (!swapped) {
-              h1.textContent = pred.declickbait_title;
-              swapBtn.textContent = "↩ Khôi phục tít gốc";
-              swapped = true;
-            } else {
-              h1.textContent = title;
-              swapBtn.textContent = "✨ Tháo tít trên bài";
-              swapped = false;
-            }
-          };
+          }
         }
-        const repBtn = pill.querySelector("#fb-pill-report");
-        if (repBtn) {
-          repBtn.onclick = () => { repBtn.textContent = "✓ Cảm ơn phản hồi!"; };
-        }
-      };
 
-      window.__runFallbackDetailAssistant(ARTICLES_DATA[0].title, ARTICLES_DATA[0].sapo);
-    }, 400);
+        function applyAnnotations() {
+          document.querySelectorAll(".vn-acb-badge").forEach(b => b.remove());
+          document.querySelectorAll(".article-link").forEach((link) => {
+            const pred = predictionsMap[link.dataset.idx];
+            if (!pred) return;
+
+            link.classList.toggle("vn-acb-blurred-title", Boolean(blurToggle.checked && pred.is_clickbait));
+
+            const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
+            const badge = el("button", `vn-acb-badge vn-acb-badge-${level}`);
+            badge.type = "button";
+            badge.setAttribute("aria-expanded", "false");
+            badge.append(el("span", "vn-acb-dot"), el("span", "", formatBadgeLabel(pred)));
+
+            badge.addEventListener("mouseenter", () => openTooltip(badge, link, pred));
+            badge.addEventListener("focus", () => openTooltip(badge, link, pred));
+            badge.addEventListener("click", (e) => {
+              e.preventDefault();
+              openTooltip(badge, link, pred);
+            });
+            badge.addEventListener("mouseleave", () => {
+              hideTimer = setTimeout(hideTt, 180);
+            });
+
+            link.insertAdjacentElement("afterend", badge);
+          });
+        }
+
+        blurToggle.addEventListener("change", applyAnnotations);
+        applyAnnotations();
+
+        let pill = null;
+        window.__runFallbackDetailAssistant = async (title, sapo) => {
+          if (pill) pill.remove();
+          try {
+            const resp = await fetch("/api/predict", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title, lead_paragraph: sapo }),
+              signal: AbortSignal.timeout(4000)
+            });
+            const pred = await resp.json();
+            const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
+
+            pill = el("aside", "vn-acb-reading-pill");
+            pill.setAttribute("aria-label", "Trợ lý đọc báo");
+
+            const header = el("div", "vn-acb-pill-header");
+            const titleWrap = el("div", "vn-acb-pill-title-wrap");
+            const status = el("span", `vn-acb-pill-status vn-acb-level-${level}`);
+            status.append(el("span", "vn-acb-dot"), el("span", "", formatBadgeLabel(pred)));
+            titleWrap.append(createSvgIcon("shield", 16), el("span", "", "Trợ lý đọc báo"), status);
+            header.appendChild(titleWrap);
+
+            const bodyEl = el("div", "vn-acb-pill-body");
+            const reason = (pred.reasons_vi && pred.reasons_vi[0]) || "";
+            if (reason) bodyEl.appendChild(el("p", "vn-acb-pill-reason", reason));
+
+            if (pred.is_clickbait && pred.declickbait_title) {
+              const rewriteBox = el("div", "vn-acb-pill-rewrite");
+              rewriteBox.append(
+                el("span", "vn-acb-pill-rewrite-label", "Tiêu đề trung lập sát nội dung"),
+                el("span", "vn-acb-pill-rewrite-text", pred.declickbait_title)
+              );
+              bodyEl.appendChild(rewriteBox);
+            }
+
+            const actions = el("div", "vn-acb-pill-actions");
+            let swapped = false;
+            if (pred.is_clickbait && pred.declickbait_title) {
+              const swapBtn = el("button", "vn-acb-pill-btn vn-acb-primary");
+              swapBtn.type = "button";
+              swapBtn.append(createSvgIcon("pen-line", 14), el("span", "", "Đổi tiêu đề bài"));
+              swapBtn.addEventListener("click", () => {
+                const h1 = document.getElementById("detail-h1");
+                if (!swapped) {
+                  h1.textContent = pred.declickbait_title;
+                  h1.classList.add("vn-acb-rewritten");
+                  swapBtn.replaceChildren(createSvgIcon("rotate-ccw", 14), el("span", "", "Khôi phục tiêu đề gốc"));
+                  swapped = true;
+                } else {
+                  h1.textContent = title;
+                  h1.classList.remove("vn-acb-rewritten");
+                  swapBtn.replaceChildren(createSvgIcon("pen-line", 14), el("span", "", "Đổi tiêu đề bài"));
+                  swapped = false;
+                }
+              });
+              actions.appendChild(swapBtn);
+            }
+
+            const repBtn = el("button", "vn-acb-pill-btn");
+            repBtn.type = "button";
+            repBtn.append(createSvgIcon("flag", 14), el("span", "", "Báo nhầm"));
+            repBtn.addEventListener("click", () => {
+              repBtn.disabled = true;
+              repBtn.replaceChildren(createSvgIcon("check", 14), el("span", "", "Đã gửi phản hồi"));
+            });
+            actions.appendChild(repBtn);
+
+            bodyEl.appendChild(actions);
+            pill.append(header, bodyEl);
+            document.body.appendChild(pill);
+          } catch (_) {}
+        };
+
+        void window.__runFallbackDetailAssistant(ARTICLES_DATA[0].title, ARTICLES_DATA[0].sapo);
+      }, 400);
+    })();
   </script>
 </body>
 </html>

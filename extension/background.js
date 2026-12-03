@@ -134,17 +134,17 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
   const isClickbait = prob >= sensitivity;
 
   let badgeLevel = "green";
-  let badgeText = "Không giật tít";
-  let verdictVi = "TIN KHÔNG GIẬT TÍT";
+  let badgeText = "Trung lập";
+  let verdictVi = "Tiêu đề trung lập";
 
   if (prob >= Math.max(sensitivity + 0.12, 0.62)) {
     badgeLevel = "red";
     badgeText = `Giật tít · ${Math.round(prob * 100)}%`;
-    verdictVi = "TIN GIẬT TÍT / CÂU VIEW CAO";
+    verdictVi = "Giật tít cao";
   } else if (prob >= Math.max(sensitivity - 0.10, 0.40)) {
     badgeLevel = "yellow";
     badgeText = `Chú ý · ${Math.round(prob * 100)}%`;
-    verdictVi = "TIÊU ĐỀ CÓ YẾU TỐ GÂY TÒ MÒ";
+    verdictVi = "Có yếu tố gây tò mò";
   }
 
   triggerWords.sort((a, b) => b.weight - a.weight);
@@ -211,15 +211,12 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
  */
 async function handlePredictBatch(items, sensitivity, apiUrl) {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2200);
     const resp = await fetch(`${apiUrl}/api/predict_batch`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ items, sensitivity }),
-      signal: controller.signal
+      signal: AbortSignal.timeout(2200)
     });
-    clearTimeout(timer);
     if (resp.ok) {
       const data = await resp.json();
       return { results: data.results, engine: "server_ensemble" };
@@ -238,8 +235,6 @@ async function handlePredictBatch(items, sensitivity, apiUrl) {
 
 async function handlePredictSingle(title, leadParagraph, sensitivity, apiUrl) {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
     const resp = await fetch(`${apiUrl}/api/predict`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -249,9 +244,8 @@ async function handlePredictSingle(title, leadParagraph, sensitivity, apiUrl) {
         model_choice: "Ensemble (Khuyên dùng)",
         sensitivity
       }),
-      signal: controller.signal
+      signal: AbortSignal.timeout(2500)
     });
-    clearTimeout(timer);
     if (resp.ok) {
       const data = await resp.json();
       return { ...data, engine_mode: "server_ensemble" };
@@ -268,15 +262,12 @@ async function handlePredictSingle(title, leadParagraph, sensitivity, apiUrl) {
 async function handleFetchArticleSapo(articleUrl, title, sensitivity, apiUrl) {
   // Ưu tiên nhờ Backend trích xuất nếu đang chạy
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
     const resp = await fetch(`${apiUrl}/api/analyze_url`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: articleUrl, sensitivity }),
-      signal: controller.signal
+      signal: AbortSignal.timeout(2500)
     });
-    clearTimeout(timer);
     if (resp.ok) {
       return await resp.json();
     }
@@ -284,7 +275,10 @@ async function handleFetchArticleSapo(articleUrl, title, sensitivity, apiUrl) {
 
   // Nếu chạy thuần trên trình duyệt: Fetch HTML bài viết để lấy thẻ meta og:description
   try {
-    const resp = await fetch(articleUrl, { credentials: "omit" });
+    const resp = await fetch(articleUrl, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(3500)
+    });
     const html = await resp.text();
     const ogDescMatch =
       html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) ||
@@ -300,70 +294,80 @@ async function handleFetchArticleSapo(articleUrl, title, sensitivity, apiUrl) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
-    const settings = await chrome.storage.local.get(DEFAULT_SETTINGS);
-    const apiUrl = settings.apiUrl || "http://127.0.0.1:7860";
-    const sensitivity = Number(settings.sensitivity || 0.50);
+    try {
+      const settings = await chrome.storage.local.get(DEFAULT_SETTINGS);
+      const apiUrl = settings.apiUrl || "http://127.0.0.1:7860";
+      const sensitivity = Number(settings.sensitivity || 0.50);
 
-    if (message.type === "PREDICT_BATCH") {
-      const data = await handlePredictBatch(message.items || [], sensitivity, apiUrl);
+      if (message.type === "PREDICT_BATCH") {
+        const data = await handlePredictBatch(message.items || [], sensitivity, apiUrl);
 
-      // Cập nhật thống kê bảo vệ người dùng
-      const cbCount = data.results.filter(r => r.is_clickbait).length;
-      const curStats = settings.stats || { totalScanned: 0, clickbaitDetected: 0, minutesSaved: 0 };
-      const updatedStats = {
-        totalScanned: curStats.totalScanned + data.results.length,
-        clickbaitDetected: curStats.clickbaitDetected + cbCount,
-        minutesSaved: Number((curStats.minutesSaved + cbCount * 1.5).toFixed(1))
-      };
-      await chrome.storage.local.set({ stats: updatedStats });
+        // Cập nhật thống kê bảo vệ người dùng
+        const cbCount = data.results.filter(r => r.is_clickbait).length;
+        const curStats = settings.stats || { totalScanned: 0, clickbaitDetected: 0, minutesSaved: 0 };
+        const updatedStats = {
+          totalScanned: curStats.totalScanned + data.results.length,
+          clickbaitDetected: curStats.clickbaitDetected + cbCount,
+          minutesSaved: Number((curStats.minutesSaved + cbCount * 1.5).toFixed(1))
+        };
+        await chrome.storage.local.set({ stats: updatedStats });
 
-      if (sender.tab && sender.tab.id) {
-        chrome.action.setBadgeText({
-          tabId: sender.tab.id,
-          text: cbCount > 0 ? String(cbCount) : ""
-        });
-        chrome.action.setBadgeBackgroundColor({
-          tabId: sender.tab.id,
-          color: cbCount > 0 ? "#dc2626" : "#16a34a"
-        });
+        if (sender.tab && sender.tab.id) {
+          try {
+            await chrome.action.setBadgeText({
+              tabId: sender.tab.id,
+              text: cbCount > 0 ? String(cbCount) : ""
+            });
+            await chrome.action.setBadgeBackgroundColor({
+              tabId: sender.tab.id,
+              color: cbCount > 0 ? "#b83227" : "#1e7a46"
+            });
+          } catch (_) {
+            // Bỏ qua nếu tab đã đóng
+          }
+        }
+
+        sendResponse({ ok: true, ...data, stats: updatedStats });
+      } else if (message.type === "PREDICT_SINGLE") {
+        const res = await handlePredictSingle(
+          message.title || "",
+          message.lead_paragraph || "",
+          sensitivity,
+          apiUrl
+        );
+        sendResponse({ ok: true, result: res });
+      } else if (message.type === "FETCH_ARTICLE_SAPO") {
+        const res = await handleFetchArticleSapo(
+          message.url,
+          message.title || "",
+          sensitivity,
+          apiUrl
+        );
+        sendResponse({ ok: Boolean(res), result: res });
+      } else if (message.type === "SUBMIT_FEEDBACK") {
+        try {
+          await fetch(`${apiUrl}/api/feedback`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(message.payload),
+            signal: AbortSignal.timeout(2500)
+          });
+        } catch (_) {}
+        sendResponse({ ok: true });
+      } else if (message.type === "CHECK_BACKEND") {
+        try {
+          const resp = await fetch(`${apiUrl}/api/health`, {
+            signal: AbortSignal.timeout(1200)
+          });
+          sendResponse({ online: resp.ok });
+        } catch (_) {
+          sendResponse({ online: false });
+        }
+      } else {
+        sendResponse({ ok: false, error: "Unsupported message type" });
       }
-
-      sendResponse({ ok: true, ...data, stats: updatedStats });
-    } else if (message.type === "PREDICT_SINGLE") {
-      const res = await handlePredictSingle(
-        message.title || "",
-        message.lead_paragraph || "",
-        sensitivity,
-        apiUrl
-      );
-      sendResponse({ ok: true, result: res });
-    } else if (message.type === "FETCH_ARTICLE_SAPO") {
-      const res = await handleFetchArticleSapo(
-        message.url,
-        message.title || "",
-        sensitivity,
-        apiUrl
-      );
-      sendResponse({ ok: Boolean(res), result: res });
-    } else if (message.type === "SUBMIT_FEEDBACK") {
-      try {
-        await fetch(`${apiUrl}/api/feedback`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(message.payload)
-        });
-      } catch (_) {}
-      sendResponse({ ok: true });
-    } else if (message.type === "CHECK_BACKEND") {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 1200);
-        const resp = await fetch(`${apiUrl}/api/health`, { signal: controller.signal });
-        clearTimeout(timer);
-        sendResponse({ online: resp.ok });
-      } catch (_) {
-        sendResponse({ online: false });
-      }
+    } catch (err) {
+      sendResponse({ ok: false, error: err?.message || "Unknown error" });
     }
   })();
   return true; // Giữ kênh message mở cho async response
