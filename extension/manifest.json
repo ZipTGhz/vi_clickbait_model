@@ -5,12 +5,25 @@
   "version": "1.0.0",
   "description": "Tự động nhận diện, gắn nhãn cảnh báo (Xanh/Vàng/Đỏ), làm mờ tin giật tít câu view và tóm tắt nhanh nội dung thật trên báo điện tử Việt Nam.",
   "permissions": [
-    "storage",
-    "activeTab",
-    "scripting"
+    "storage"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "*://*.vnexpress.net/*",
+    "*://*.kenh14.vn/*",
+    "*://*.24h.com.vn/*",
+    "*://*.baomoi.com/*",
+    "*://*.tuoitre.vn/*",
+    "*://*.thanhnien.vn/*",
+    "*://*.vietnamnet.vn/*",
+    "*://*.saostar.vn/*",
+    "*://*.dantri.com.vn/*",
+    "*://*.cafef.vn/*",
+    "*://*.znews.vn/*",
+    "*://*.soha.vn/*",
+    "*://*.vtcnews.vn/*",
+    "*://*.bongdaplus.vn/*",
+    "http://127.0.0.1:7860/*",
+    "http://localhost:7860/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -53,15 +66,6 @@
       "css": ["content.css"],
       "js": ["content.js"],
       "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "model_weights.json",
-        "icons/*.png"
-      ],
-      "matches": ["<all_urls>"]
     }
   ]
 }

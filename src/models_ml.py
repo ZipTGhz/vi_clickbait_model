@@ -37,6 +37,9 @@ from src.preprocess import HANDCRAFTED_FEATURE_COLS
 from src.evaluate import compute_metrics, plot_feature_importance
 
 
+TITLE_ONLY_HC_COLS = [c for c in HANDCRAFTED_FEATURE_COLS if not c.startswith("lead_")]
+
+
 def build_feature_matrices(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
@@ -44,12 +47,13 @@ def build_feature_matrices(
     text_col: str,
     max_features: int = 10000,
     title_alpha: float = 1.25,
-) -> Tuple[csr_matrix, csr_matrix, csr_matrix, TfidfVectorizer, MinMaxScaler, List[str]]:
+) -> Tuple[csr_matrix, csr_matrix, csr_matrix, TfidfVectorizer, Any, MinMaxScaler, List[str]]:
     """
     Xây dựng ma trận đặc trưng kết hợp (TF-IDF 1-2 grams + Hand-crafted features đã chuẩn hóa MinMax [0, 1]).
     Khi đầu vào là Title + Lead (input_option_b), tách riêng không gian TF-IDF của Title và Lead
     nhân với hệ số khuếch đại `title_alpha` (được tìm kiếm lưới trên tập Validation:
     alpha in {0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00}, đạt cực đại tại alpha = 1.25).
+    Khi đầu vào là Only Title (input_option_a), chỉ dùng 10 đặc trưng thủ công của Title để tránh rò rỉ thông tin Sapo.
     """
     vectorizer = TfidfVectorizer(
         ngram_range=(1, 2),
@@ -63,10 +67,11 @@ def build_feature_matrices(
     X_val_tfidf = vectorizer.transform(val_df[text_col].fillna(""))
     X_test_tfidf = vectorizer.transform(test_df[text_col].fillna(""))
 
+    hc_cols = TITLE_ONLY_HC_COLS if text_col == "input_option_a" else HANDCRAFTED_FEATURE_COLS
     scaler = MinMaxScaler()
-    X_train_hc = scaler.fit_transform(train_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
-    X_val_hc = scaler.transform(val_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
-    X_test_hc = scaler.transform(test_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
+    X_train_hc = scaler.fit_transform(train_df[hc_cols].fillna(0).values)
+    X_val_hc = scaler.transform(val_df[hc_cols].fillna(0).values)
+    X_test_hc = scaler.transform(test_df[hc_cols].fillna(0).values)
 
     tfidf_names = vectorizer.get_feature_names_out().tolist()
 
@@ -86,14 +91,15 @@ def build_feature_matrices(
         X_val = hstack([X_val_tfidf, X_va_title, csr_matrix(X_val_hc)], format="csr")
         X_test = hstack([X_test_tfidf, X_te_title, csr_matrix(X_test_hc)], format="csr")
         title_names = [f"[TITLE]_{w}" for w in title_vec.get_feature_names_out().tolist()]
-        all_feature_names = tfidf_names + title_names + [f"[HC]_{c}" for c in HANDCRAFTED_FEATURE_COLS]
+        all_feature_names = tfidf_names + title_names + [f"[HC]_{c}" for c in hc_cols]
     else:
+        title_vec = None
         X_train = hstack([X_train_tfidf, csr_matrix(X_train_hc)], format="csr")
         X_val = hstack([X_val_tfidf, csr_matrix(X_val_hc)], format="csr")
         X_test = hstack([X_test_tfidf, csr_matrix(X_test_hc)], format="csr")
-        all_feature_names = tfidf_names + [f"[HC]_{c}" for c in HANDCRAFTED_FEATURE_COLS]
+        all_feature_names = tfidf_names + [f"[HC]_{c}" for c in hc_cols]
 
-    return X_train, X_val, X_test, vectorizer, scaler, all_feature_names
+    return X_train, X_val, X_test, vectorizer, title_vec, scaler, all_feature_names
 
 
 def select_best_title_alpha_on_val(
@@ -113,7 +119,7 @@ def select_best_title_alpha_on_val(
     best_val_mf1 = -1.0
 
     for alpha in candidates:
-        X_tr, X_va, _, _, _, _ = build_feature_matrices(
+        X_tr, X_va, _, _, _, _, _ = build_feature_matrices(
             train_df, val_df, val_df, text_col="input_option_b", max_features=10000, title_alpha=alpha
         )
         lr = LogisticRegression(class_weight="balanced", C=1.5, max_iter=1000, random_state=42)
@@ -185,9 +191,13 @@ def run_ml_experiments(
     ]
 
     for input_label, text_col in input_configs:
+        title_alpha = 1.0
+        if text_col == "input_option_b":
+            title_alpha, _ = select_best_title_alpha_on_val(train_df, val_df)
+            print(f"\n[ML MODELS] Đã chọn hệ số title_alpha = {title_alpha:.2f} trên Validation.")
         print(f"\n[ML MODELS] Đang trích xuất đặc trưng TF-IDF + Hand-crafted cho đầu vào: {input_label}...")
-        X_train, X_val, X_test, vectorizer, scaler, feature_names = build_feature_matrices(
-            train_df, val_df, test_df, text_col=text_col, max_features=10000
+        X_train, X_val, X_test, vectorizer, title_vec, scaler, feature_names = build_feature_matrices(
+            train_df, val_df, test_df, text_col=text_col, max_features=10000, title_alpha=title_alpha
         )
 
         # Khởi tạo danh sách mô hình học máy
@@ -297,7 +307,13 @@ def run_ml_experiments(
                 }
                 # Lưu checkpoint mô hình ML tốt nhất
                 joblib.dump(
-                    {"model": clf, "vectorizer": vectorizer, "scaler": scaler},
+                    {
+                        "model": clf,
+                        "vectorizer": vectorizer,
+                        "title_vec": title_vec,
+                        "scaler": scaler,
+                        "title_alpha": float(title_alpha),
+                    },
                     os.path.join(results_dir, "best_ml_linear_svm.joblib"),
                 )
 

@@ -10,17 +10,17 @@
 <p style="font-size:24px;color:#3D4856;line-height:1.36">Dùng Regex tách <i>“Nghệ AnCảng hàng không…”</i> thành <i>“Nghệ An Cảng hàng không…”</i> kết hợp Whitelist bảo toàn <b>35 thương hiệu CamelCase</b> (<b>TikTok, iPhone, VinFast, ChatGPT…</b>).</p>
 </div>
 <div style="background:#FBFBF8;border:1px solid #DCD7CD;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px">
-<h3 style="font-size:28px;font-weight:700;color:#C85A17">2. Cắt hậu tố tên báo Báo Mới (716 mẫu) &amp; Điền khuyết (3 mẫu)</h3>
-<p style="font-size:24px;color:#3D4856;line-height:1.36">Xóa sạch phần đuôi <i>“… - Tạp chí SaoStar”</i>, <i>“… - Báo…”</i> ở cuối tiêu đề; điền chuỗi rỗng cho 3 mẫu thiếu Sapo để tránh lỗi NaN.</p>
+<h3 style="font-size:28px;font-weight:700;color:#C85A17">2. Cắt hậu tố tên báo Báo Mới (716 mẫu) &amp; Điền khuyết (2 mẫu)</h3>
+<p style="font-size:24px;color:#3D4856;line-height:1.36">Xóa sạch phần đuôi <i>“… - Tạp chí SaoStar”</i>, <i>“… - Báo…”</i> ở cuối tiêu đề; điền chuỗi rỗng cho 2 mẫu sạch thiếu Sapo để tránh lỗi NaN.</p>
 </div>
 <div style="background:#FBFBF8;border:1px solid #DCD7CD;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px">
 <h3 style="font-size:28px;font-weight:700;color:#14213D">3. Chuẩn hóa Unicode NFC, Dấu thanh &amp; Tách từ PyVi</h3>
-<p style="font-size:24px;color:#3D4856;line-height:1.36">Đưa về <b>Unicode NFC</b> (đồng nhất mã byte dựng sẵn), chuẩn hóa riêng quy tắc đặt dấu thanh (<b>oà → òa, uỳ → ùy</b>) và tách từ ghép bằng <b>PyVi ViTokenizer</b> (<b>bất_ngờ, tiết_lộ</b>).</p>
+<p style="font-size:24px;color:#3D4856;line-height:1.36">Đưa về <b>Unicode NFC</b>, chuẩn hóa an toàn vần mở (<b>oà → òa, uỳ → ùy</b> với lookahead tránh hỏng âm tiết đóng như <i>hoạt, đoàn</i>) và tách từ bằng <b>PyVi ViTokenizer</b>.</p>
 </div>
 </div>
 <div style="flex:5;background:#FBFBF8;border:1px solid #DCD7CD;border-radius:16px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:12px">
 <img src="/_blob/6d30f102be09654422ce236d378d983e" alt="Phân phối độ dài từ của Tiêu đề và Đoạn mở đầu Sapo" style="width:580px;height:420px;object-fit:contain;border-radius:8px">
-<p style="font-size:24px;font-weight:600;color:#3D4856;text-align:center">Độ dài trung bình: Title ~14 từ · Sapo ~35 từ</p>
+<p style="font-size:24px;font-weight:600;color:#3D4856;text-align:center">Độ dài trung bình: Title ~14 từ · Sapo ~33–37 từ</p>
 </div>
 </div>
 <p style="position:absolute;left:128px;bottom:64px;font-size:24px;color:#5C6777">Slide 04 / 12 · Khử 163 lỗi dính địa danh VnExpress, 716 hậu tố Báo Mới, chuẩn hóa NFC &amp; PyVi</p>

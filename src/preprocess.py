@@ -11,7 +11,7 @@ Thực hiện:
    - Chuẩn hóa khoảng trắng và bảo toàn các dấu câu mang sắc thái cảm xúc (?, !, ..., ").
 4. Tách từ tiếng Việt (Word Segmentation) bằng PyVi (ViTokenizer).
 5. Tạo đầu vào Option A (Only Title) và Option B (Title + [SEP] + Lead Paragraph), kèm các đặc trưng thủ công (Hand-crafted features).
-6. Chia tập dữ liệu 70% Train - 15% Validation - 15% Test bằng StratifiedShuffleSplit (random_state=42).
+6. Chia tập dữ liệu 70% Train - 15% Validation - 15% Test bằng StratifiedGroupKFold (random_state=42) theo cụm tiêu đề để tránh rò rỉ dữ liệu.
 """
 
 import os
@@ -26,7 +26,7 @@ from typing import Tuple, Dict, List
 from difflib import SequenceMatcher
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedShuffleSplit, StratifiedGroupKFold
+from sklearn.model_selection import StratifiedGroupKFold
 
 try:
     from pyvi import ViTokenizer
@@ -86,7 +86,9 @@ TONE_NORM_MAP = {
     "uỳ": "ùy", "uý": "úy", "uỷ": "ủy", "uỹ": "ũy", "uỵ": "ụy",
     "Uỳ": "Ùy", "Uý": "Úy", "Uỷ": "Ủy", "Uỹ": "Ũy", "Uỵ": "Ụy",
 }
-TONE_NORM_REGEX = re.compile("|".join(re.escape(k) for k in TONE_NORM_MAP.keys()))
+TONE_NORM_REGEX = re.compile(
+    rf"(?:{'|'.join(re.escape(k) for k in TONE_NORM_MAP.keys())})(?![{LOWER_VN}{UPPER_VN}])"
+)
 
 
 def normalize_unicode_and_tone(text: str) -> str:
@@ -265,7 +267,7 @@ def run_preprocessing_pipeline(
     - In ra 5 ví dụ minh chứng trước & sau khi xử lý lỗi dính địa danh (VnExpress) và lỗi đuôi báo (Báo Mới)
     - Làm sạch, chuẩn hóa Unicode/dấu thanh, tách từ tiếng Việt bằng PyVi
     - Tạo cột đầu vào Option A (input_title_seg) và Option B (input_title_lead_seg)
-    - Chia tập dữ liệu 70% Train - 15% Validation - 15% Test (Stratified theo label, random_state=42)
+    - Chia tập dữ liệu 70% Train - 15% Validation - 15% Test (StratifiedGroupKFold theo label & cụm tiêu đề, random_state=42)
     - Lưu các file train.csv, val.csv, test.csv vào data/processed/
     """
     os.makedirs(output_dir, exist_ok=True)

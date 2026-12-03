@@ -128,7 +128,9 @@ def generate_eda_figures(
         textprops={"fontsize": 11, "fontweight": "bold"},
         wedgeprops={"edgecolor": "white", "linewidth": 1.5},
     )
-    axes[1].set_title("Tỷ lệ phân bố Nhãn (Imbalanced Ratio ~ 68.8% : 31.2%)", fontsize=13, fontweight="bold")
+    ncb_pct = float((df["label"] == "non-clickbait").mean() * 100)
+    cb_pct = float((df["label"] == "clickbait").mean() * 100)
+    axes[1].set_title(f"Tỷ lệ phân bố Nhãn (Imbalanced Ratio ~ {ncb_pct:.1f}% : {cb_pct:.1f}%)", fontsize=13, fontweight="bold")
     plt.suptitle("BƯỚC 1 - PHÂN PHỐI NHÃN DỮ LIỆU (CLICKBAIT VS NON-CLICKBAIT)", fontsize=14, fontweight="bold", y=1.02)
     plt.tight_layout()
     plt.savefig(os.path.join(figures_dir, "01_label_distribution.png"), bbox_inches="tight")
@@ -497,7 +499,7 @@ def plot_feature_importance(
         axes[1].text(w - 0.02, i, f"{w:.3f}", va="center", ha="right", fontsize=9, fontweight="bold")
     axes[1].set_xlim(min(neg_df["weight"]) * 1.18, 0)
 
-    plt.suptitle("PHÂN TÍCH MỨC ĐỘ ĐÓNG GÓP ĐẶC TRƯNG (FEATURE IMPORTANCE - LINEAR SVM / LOGISTIC REGRESSION)", fontsize=14, fontweight="bold", y=1.01)
+    plt.suptitle("PHÂN TÍCH MỨC ĐỘ ĐÓNG GÓP ĐẶC TRƯNG (FEATURE IMPORTANCE - LOGISTIC REGRESSION)", fontsize=14, fontweight="bold", y=1.01)
     plt.tight_layout()
     plt.savefig(os.path.join(figures_dir, "09_feature_importance_top20.png"), bbox_inches="tight")
     plt.close(fig)

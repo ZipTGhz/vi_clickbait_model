@@ -11,7 +11,7 @@ if not exist "venv\Scripts\python.exe" (
     echo [LỖI] Không tìm thấy môi trường ảo venv!
     echo Vui lòng đảm bảo thư mục venv đã được tạo.
     pause
-    exit /b
+    exit /b 1
 )
 
 echo Đang kích hoạt môi trường ảo venv...

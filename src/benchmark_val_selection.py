@@ -109,8 +109,13 @@ def run_validation_selection_benchmarks(
     alpha_list = [0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00]
     alpha_rows = []
 
+    n_val = int(len(val_df))
+    n_test = int(len(test_df))
+    n_val_ncb = int((y_val == 0).sum())
+    n_val_cb = int((y_val == 1).sum())
+
     print("=" * 105)
-    print("1. KẾT QUẢ BENCHMARK CHI TIẾT HỆ SỐ NHÂN TIÊU ĐỀ ALPHA (0.50 -> 2.00) TRÊN TẬP VALIDATION (n = 505)")
+    print(f"1. KẾT QUẢ BENCHMARK CHI TIẾT HỆ SỐ NHÂN TIÊU ĐỀ ALPHA (0.50 -> 2.00) TRÊN TẬP VALIDATION (n = {n_val})")
     print("=" * 105)
 
     for alpha in alpha_list:
@@ -186,15 +191,16 @@ def run_validation_selection_benchmarks(
 
     # Xuất bảng Markdown chi tiết cho alpha grid search
     md_alpha = [
-        "# KẾT QUẢ BENCHMARK CHI TIẾT TÌM KIẾM LƯỚI HỆ SỐ ALPHA (0.50 – 2.00) TRÊN TẬP VALIDATION (`val.csv`, N = 505)",
+        f"# KẾT QUẢ BENCHMARK CHI TIẾT TÌM KIẾM LƯỚI HỆ SỐ ALPHA (0.50 – 2.00) TRÊN TẬP VALIDATION (`val.csv`, N = {n_val})",
         "",
-        "## 1. Bảng Benchmark trên mô hình `TF-IDF + Logistic Regression` (Tập Validation, N = 505: 348 Non-CB, 157 CB)",
+        f"## 1. Bảng Benchmark trên mô hình `TF-IDF + Logistic Regression` (Tập Validation, N = {n_val}: {n_val_ncb} Non-CB, {n_val_cb} CB)",
         "",
         "| Hệ số $\\alpha$ | Val Accuracy | Val Precision (CB) | Val Recall (CB) | Val F1 (CB) | Val F1 (Non-CB) | Val Macro-F1 | Val ROC-AUC | Val Log-Loss | Val CM `[TN,FP / FN,TP]` |",
         "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
+    best_lr_alpha = max(alpha_rows, key=lambda r: r["lr_val_macro_f1"])["alpha"]
     for r in alpha_rows:
-        b = "**" if abs(r["alpha"] - 1.25) < 1e-6 else ""
+        b = "**" if abs(r["alpha"] - best_lr_alpha) < 1e-6 else ""
         md_alpha.append(
             f"| {b}{r['alpha']:.2f}{b} | {b}{r['lr_val_acc']*100:.2f}%{b} | {b}{r['lr_val_prec_cb']*100:.2f}%{b} | "
             f"{b}{r['lr_val_rec_cb']*100:.2f}%{b} | {b}{r['lr_val_f1_cb']*100:.2f}%{b} | {b}{r['lr_val_f1_non_cb']*100:.2f}%{b} | "
@@ -203,13 +209,14 @@ def run_validation_selection_benchmarks(
 
     md_alpha.extend([
         "",
-        "## 2. Bảng Benchmark trên mô hình `TF-IDF + Linear SVM (Platt Scaling)` (Tập Validation, N = 505)",
+        f"## 2. Bảng Benchmark trên mô hình `TF-IDF + Linear SVM (Platt Scaling)` (Tập Validation, N = {n_val})",
         "",
         "| Hệ số $\\alpha$ | Val Accuracy | Val Precision (CB) | Val Recall (CB) | Val F1 (CB) | Val F1 (Non-CB) | Val Macro-F1 | Val ROC-AUC | Val Log-Loss | Val CM `[TN,FP / FN,TP]` | TB Val Macro-F1 (LR & SVM) |",
         "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
+    best_mean_alpha = max(alpha_rows, key=lambda r: r["mean_val_macro_f1"])["alpha"]
     for r in alpha_rows:
-        b = "**" if abs(r["alpha"] - 1.25) < 1e-6 else ""
+        b = "**" if abs(r["alpha"] - best_mean_alpha) < 1e-6 else ""
         md_alpha.append(
             f"| {b}{r['alpha']:.2f}{b} | {b}{r['svm_val_acc']*100:.2f}%{b} | {b}{r['svm_val_prec_cb']*100:.2f}%{b} | "
             f"{b}{r['svm_val_rec_cb']*100:.2f}%{b} | {b}{r['svm_val_f1_cb']*100:.2f}%{b} | {b}{r['svm_val_f1_non_cb']*100:.2f}%{b} | "
@@ -226,20 +233,20 @@ def run_validation_selection_benchmarks(
     print("2. KẾT QUẢ BENCHMARK CHI TIẾT TỐI ƯU TRỌNG SỐ ENSEMBLE TRÊN TẬP VALIDATION (1,771 TỔ HỢP ĐƠN HÌNH)")
     print("=" * 105)
 
-    # Lấy xác suất trên Validation và Test tại alpha = 1.25 cho 4 mô hình thành phần
-    X_tr_125 = hstack([X_tr_full, X_tr_title_base * 1.25, X_tr_hc], format="csr")
-    X_va_125 = hstack([X_va_full, X_va_title_base * 1.25, X_va_hc], format="csr")
-    X_te_125 = hstack([X_te_full, X_te_title_base * 1.25, X_te_hc], format="csr")
+    # Lấy xác suất trên Validation và Test tại alpha tối ưu trên Validation cho 4 mô hình thành phần
+    X_tr_opt = hstack([X_tr_full, X_tr_title_base * best_mean_alpha, X_tr_hc], format="csr")
+    X_va_opt = hstack([X_va_full, X_va_title_base * best_mean_alpha, X_va_hc], format="csr")
+    X_te_opt = hstack([X_te_full, X_te_title_base * best_mean_alpha, X_te_hc], format="csr")
 
-    lr_125 = LogisticRegression(class_weight="balanced", C=1.5, max_iter=1000, random_state=42).fit(X_tr_125, y_train)
-    p_va_lr = lr_125.predict_proba(X_va_125)[:, 1]
-    p_te_lr = lr_125.predict_proba(X_te_125)[:, 1]
+    lr_opt = LogisticRegression(class_weight="balanced", C=1.5, max_iter=1000, random_state=42).fit(X_tr_opt, y_train)
+    p_va_lr = lr_opt.predict_proba(X_va_opt)[:, 1]
+    p_te_lr = lr_opt.predict_proba(X_te_opt)[:, 1]
 
-    svm_125 = CalibratedClassifierCV(
+    svm_opt = CalibratedClassifierCV(
         LinearSVC(class_weight="balanced", C=0.8, random_state=42, max_iter=3000), cv=5
-    ).fit(X_tr_125, y_train)
-    p_va_svm = svm_125.predict_proba(X_va_125)[:, 1]
-    p_te_svm = svm_125.predict_proba(X_te_125)[:, 1]
+    ).fit(X_tr_opt, y_train)
+    p_va_svm = svm_opt.predict_proba(X_va_opt)[:, 1]
+    p_te_svm = svm_opt.predict_proba(X_te_opt)[:, 1]
 
     # Nạp mô hình DL đã huấn luyện (best_dl_bilstm_title_lead.pt và best_dl_textcnn_title_lead.pt)
     import torch
@@ -312,7 +319,7 @@ def run_validation_selection_benchmarks(
                     "test_cm": m_te["cm_str"],
                 })
 
-    print(f"  Đã quét tổng cộng {len(simplex_rows)} tổ hợp trọng số trên tập Validation (n = 505).")
+    print(f"  Đã quét tổng cộng {len(simplex_rows)} tổ hợp trọng số trên tập Validation (n = {n_val}).")
 
     # Sắp xếp theo Val Macro-F1 giảm dần, ưu tiên Val ROC-AUC
     simplex_sorted = sorted(simplex_rows, key=lambda r: (round(r["val_macro_f1"], 6), round(r["val_roc_auc"], 6)), reverse=True)
@@ -383,7 +390,7 @@ def run_validation_selection_benchmarks(
         )
 
     md_ens = [
-        "# KẾT QUẢ BENCHMARK TÌM KIẾM LƯỚI TRỌNG SỐ ENSEMBLE TRÊN TẬP VALIDATION (`val.csv`, N = 505, 1,771 TỔ HỢP)",
+        f"# KẾT QUẢ BENCHMARK TÌM KIẾM LƯỚI TRỌNG SỐ ENSEMBLE TRÊN TẬP VALIDATION (`val.csv`, N = {n_val}, {len(simplex_rows):,} TỔ HỢP)",
         "",
         "Không gian tìm kiếm: $w = (w_{\\text{SVM}}, w_{\\text{LR}}, w_{\\text{BiLSTM}}, w_{\\text{TextCNN}})$ với $w_i \\in \\{0.00, 0.05, \\dots, 1.00\\}$ và $\\sum w_i = 1.00$ (Tổng cộng $\\binom{20+4-1}{4-1} = 1{,}771$ tổ hợp đơn hình).",
         "",
@@ -429,14 +436,14 @@ def run_validation_selection_benchmarks(
     ax1.plot(alphas, lr_mf1, marker="o", lw=2.5, color="#1d4ed8", label="Logistic Regression - Val Macro-F1 (%)")
     ax1.plot(alphas, svm_mf1, marker="s", lw=2.3, color="#d97706", label="Linear SVM - Val Macro-F1 (%)")
     ax1.plot(alphas, mean_mf1, marker="^", lw=2.0, linestyle="--", color="#15803d", label="Trung bình (LR & SVM) - Val Macro-F1 (%)")
-    ax1.axvline(1.25, color="#dc2626", linestyle=":", lw=2.0, label="Điểm tối ưu chọn trên Val (alpha = 1.25)")
+    ax1.axvline(best_mean_alpha, color="#dc2626", linestyle=":", lw=2.0, label=f"Điểm tối ưu chọn trên Val (alpha = {best_mean_alpha:.2f})")
 
     for x, y in zip(alphas, lr_mf1):
         ax1.annotate(f"{y:.2f}%", (x, y), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=9, fontweight="bold", color="#1d4ed8")
     for x, y in zip(alphas, svm_mf1):
         ax1.annotate(f"{y:.2f}%", (x, y), textcoords="offset points", xytext=(0, -13), ha="center", fontsize=8.5, fontweight="bold", color="#b45309")
 
-    ax1.set_title("A. Tìm kiếm lưới hệ số nhân Tiêu đề α trên tập Validation (n = 505)", fontsize=12, fontweight="bold")
+    ax1.set_title(f"A. Tìm kiếm lưới hệ số nhân Tiêu đề α trên tập Validation (n = {n_val})", fontsize=12, fontweight="bold")
     ax1.set_xlabel("Hệ số nhân nhánh TF-IDF Tiêu đề (α)", fontsize=11)
     ax1.set_ylabel("Validation Macro-F1 (%)", fontsize=11)
     ax1.set_xticks(alphas)
@@ -445,24 +452,33 @@ def run_validation_selection_benchmarks(
 
     # Subplot 2: Ensemble weight configurations Val vs Test Macro-F1
     ax2 = axes[1]
-    short_labels = [
-        "Linear SVM\n(1, 0, 0, 0)",
-        "LogReg (Mặc định)\n(0, 1, 0, 0)",
-        "Uniform 4M\n(.25,.25,.25,.25)",
-        "Heuristic cũ\n(.35,.20,.22,.23)",
-        "ML-Only\n(.50,.50, 0, 0)",
-        "Tối ưu Val AUC\n(0,.70,.05,.25)",
-        "Tối ưu Val 4M\n(.20,.25,.05,.50)",
-        "Tối ưu Val Tự do\n(.05,.40, 0,.55)",
-    ]
+    def _compact_w(w_str: str) -> str:
+        parts = [p.strip() for p in w_str.strip("()").split(",")]
+        fmt = [p[1:] if p.startswith("0.") else ("1" if p == "1.00" else "0") for p in parts]
+        return f"({','.join(fmt)})"
+
     pick_indices = [0, 1, 4, 5, 6, 7, 8, 9]
+    prefix_names = [
+        "Linear SVM",
+        "LogReg (Mặc định)",
+        "Uniform 4M",
+        "Heuristic cũ",
+        "ML-Only",
+        "Tối ưu Val AUC",
+        "Tối ưu Val 4M",
+        "Tối ưu Val Tự do",
+    ]
+    short_labels = [
+        f"{prefix}\n{_compact_w(comparison_configs[idx]['weights_str'])}"
+        for prefix, idx in zip(prefix_names, pick_indices)
+    ]
     val_bars = [comparison_configs[i]["val_macro_f1"] * 100 for i in pick_indices]
     test_bars = [comparison_configs[i]["test_macro_f1"] * 100 for i in pick_indices]
 
     y_pos = np.arange(len(short_labels))
     h = 0.38
-    b1 = ax2.barh(y_pos + h / 2, val_bars, h, label="Validation Macro-F1 (n = 505)", color="#2563eb", edgecolor="black")
-    b2 = ax2.barh(y_pos - h / 2, test_bars, h, label="Test Macro-F1 độc lập (n = 506)", color="#f97316", edgecolor="black")
+    b1 = ax2.barh(y_pos + h / 2, val_bars, h, label=f"Validation Macro-F1 (n = {n_val})", color="#2563eb", edgecolor="black")
+    b2 = ax2.barh(y_pos - h / 2, test_bars, h, label=f"Test Macro-F1 độc lập (n = {n_test})", color="#f97316", edgecolor="black")
 
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels(short_labels, fontsize=9, fontweight="bold")

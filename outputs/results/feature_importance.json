@@ -3,267 +3,267 @@
     "top_20_clickbait_ngrams": [
       {
         "feature": "bất_ngờ",
-        "weight": 2.5424512506610903
+        "weight": 2.435541092539574
       },
       {
         "feature": "khiến",
-        "weight": 2.005196145543645
-      },
-      {
-        "feature": "gây",
-        "weight": 1.8540053169712003
+        "weight": 2.158770112629986
       },
       {
         "feature": "là",
-        "weight": 1.6883159951034075
+        "weight": 1.831626350465262
       },
       {
-        "feature": "tiết_lộ",
-        "weight": 1.48419900604305
-      },
-      {
-        "feature": "bán",
-        "weight": 1.473686247103281
+        "feature": "gây",
+        "weight": 1.788826623083004
       },
       {
         "feature": "khi",
-        "weight": 1.4589865048965733
+        "weight": 1.4448484311627474
+      },
+      {
+        "feature": "bán",
+        "weight": 1.3955849005367251
       },
       {
         "feature": "tiền",
-        "weight": 1.4573418872385606
-      },
-      {
-        "feature": "thất_bại",
-        "weight": 1.4136988314718018
+        "weight": 1.3666271774316319
       },
       {
         "feature": "đất",
-        "weight": 1.4108205109460394
+        "weight": 1.3565061359103672
       },
       {
-        "feature": "bí_mật",
-        "weight": 1.2494952744204273
-      },
-      {
-        "feature": "ngày",
-        "weight": 1.247506906360509
+        "feature": "tiết_lộ",
+        "weight": 1.3431524460373587
       },
       {
         "feature": "bạn",
-        "weight": 1.2084691799648477
-      },
-      {
-        "feature": "con",
-        "weight": 1.2017653611769012
-      },
-      {
-        "feature": "chưa từng",
-        "weight": 1.1957784901442434
+        "weight": 1.3346465336022408
       },
       {
         "feature": "giúp",
-        "weight": 1.1803437930017837
+        "weight": 1.3336122242980513
       },
       {
-        "feature": "chấn_động",
-        "weight": 1.158091801875199
+        "feature": "thất_bại",
+        "weight": 1.3308991914090702
       },
       {
-        "feature": "khách",
-        "weight": 1.1408223479704598
+        "feature": "ngày",
+        "weight": 1.1990284157028281
       },
       {
-        "feature": "bí_quyết",
-        "weight": 1.1322524144690165
+        "feature": "cũng",
+        "weight": 1.1629699541359697
+      },
+      {
+        "feature": "bí_mật",
+        "weight": 1.160785963580907
       },
       {
         "feature": "thế_giới",
-        "weight": 1.1244984372421876
+        "weight": 1.1437260034257595
+      },
+      {
+        "feature": "mà",
+        "weight": 1.13249352024308
+      },
+      {
+        "feature": "khách",
+        "weight": 1.10701916098129
+      },
+      {
+        "feature": "này",
+        "weight": 1.1054026854158865
+      },
+      {
+        "feature": "nhiều người",
+        "weight": 1.094675098067022
       }
     ],
     "top_20_non_clickbait_ngrams": [
       {
-        "feature": "du_lịch",
-        "weight": -1.1066335188732326
-      },
-      {
         "feature": "6",
-        "weight": -1.054909218504647
-      },
-      {
-        "feature": "thế_nào",
-        "weight": -1.0362397874121623
-      },
-      {
-        "feature": "nguy_kịch",
-        "weight": -1.0295594837375872
+        "weight": -1.1585395381236208
       },
       {
         "feature": "tp",
-        "weight": -1.0187942754101957
+        "weight": -1.1060581574513562
       },
       {
-        "feature": "đà_nẵng",
-        "weight": -1.0133730340852025
-      },
-      {
-        "feature": "báo_chí",
-        "weight": -0.9817240105259369
-      },
-      {
-        "feature": "nước",
-        "weight": -0.9537933176100182
+        "feature": "du_lịch",
+        "weight": -1.072084401118163
       },
       {
         "feature": "phát_triển",
-        "weight": -0.9380330881377794
+        "weight": -1.0558959584671193
       },
       {
-        "feature": "tai_nạn",
-        "weight": -0.9278876709487645
+        "feature": "thế_nào",
+        "weight": -1.0503844610786914
+      },
+      {
+        "feature": "nước",
+        "weight": -0.9993245254525858
       },
       {
         "feature": "cùng",
-        "weight": -0.9184525555808226
-      },
-      {
-        "feature": "tài_sản",
-        "weight": -0.9046029229559875
+        "weight": -0.9842506742775263
       },
       {
         "feature": "và",
-        "weight": -0.8916794711786308
+        "weight": -0.9593735310931891
       },
       {
-        "feature": "thủ_tướng",
-        "weight": -0.8838715801478101
+        "feature": "đà_nẵng",
+        "weight": -0.9076261496549193
       },
       {
-        "feature": "có nên",
-        "weight": -0.8697319099091299
+        "feature": "nguy_kịch",
+        "weight": -0.8921128194165273
       },
       {
-        "feature": "mưa",
-        "weight": -0.8591056350875838
-      },
-      {
-        "feature": "việt_nam",
-        "weight": -0.8140314789384282
-      },
-      {
-        "feature": "cấp",
-        "weight": -0.8102569647503727
-      },
-      {
-        "feature": "tỉnh",
-        "weight": -0.8043883986934528
+        "feature": "báo_chí",
+        "weight": -0.8910582241784276
       },
       {
         "feature": "hỗ_trợ",
-        "weight": -0.800946042254698
+        "weight": -0.8793606005168743
+      },
+      {
+        "feature": "thủ_tướng",
+        "weight": -0.8768682502610088
+      },
+      {
+        "feature": "tỉnh",
+        "weight": -0.872726608018261
+      },
+      {
+        "feature": "doanh_nghiệp",
+        "weight": -0.8461432082408704
+      },
+      {
+        "feature": "tai_nạn",
+        "weight": -0.8444077066659347
+      },
+      {
+        "feature": "việt_nam",
+        "weight": -0.8417695551551964
+      },
+      {
+        "feature": "tổ_chức",
+        "weight": -0.8103564275893923
+      },
+      {
+        "feature": "tài_sản",
+        "weight": -0.804499958181283
+      },
+      {
+        "feature": "trung_tâm",
+        "weight": -0.7837801252543554
       }
     ],
     "top_25_including_handcrafted": [
       {
         "feature": "bất_ngờ",
-        "weight": 2.5424512506610903
+        "weight": 2.435541092539574
       },
       {
         "feature": "[HC]_has_question",
-        "weight": 2.294112052019171
+        "weight": 2.261060205051303
       },
       {
         "feature": "khiến",
-        "weight": 2.005196145543645
-      },
-      {
-        "feature": "gây",
-        "weight": 1.8540053169712003
+        "weight": 2.158770112629986
       },
       {
         "feature": "là",
-        "weight": 1.6883159951034075
+        "weight": 1.831626350465262
       },
       {
-        "feature": "tiết_lộ",
-        "weight": 1.48419900604305
-      },
-      {
-        "feature": "bán",
-        "weight": 1.473686247103281
+        "feature": "gây",
+        "weight": 1.788826623083004
       },
       {
         "feature": "khi",
-        "weight": 1.4589865048965733
-      },
-      {
-        "feature": "tiền",
-        "weight": 1.4573418872385606
-      },
-      {
-        "feature": "thất_bại",
-        "weight": 1.4136988314718018
-      },
-      {
-        "feature": "đất",
-        "weight": 1.4108205109460394
-      },
-      {
-        "feature": "[HC]_has_quotes",
-        "weight": 1.3810532488527925
+        "weight": 1.4448484311627474
       },
       {
         "feature": "[HC]_has_ellipsis",
-        "weight": 1.376104404003922
+        "weight": 1.406072424007113
       },
       {
-        "feature": "bí_mật",
-        "weight": 1.2494952744204273
+        "feature": "bán",
+        "weight": 1.3955849005367251
       },
       {
-        "feature": "ngày",
-        "weight": 1.247506906360509
+        "feature": "[HC]_has_quotes",
+        "weight": 1.3709578275371996
+      },
+      {
+        "feature": "tiền",
+        "weight": 1.3666271774316319
+      },
+      {
+        "feature": "đất",
+        "weight": 1.3565061359103672
+      },
+      {
+        "feature": "tiết_lộ",
+        "weight": 1.3431524460373587
       },
       {
         "feature": "bạn",
-        "weight": 1.2084691799648477
-      },
-      {
-        "feature": "con",
-        "weight": 1.2017653611769012
-      },
-      {
-        "feature": "chưa từng",
-        "weight": 1.1957784901442434
+        "weight": 1.3346465336022408
       },
       {
         "feature": "giúp",
-        "weight": 1.1803437930017837
+        "weight": 1.3336122242980513
       },
       {
-        "feature": "chấn_động",
-        "weight": 1.158091801875199
+        "feature": "thất_bại",
+        "weight": 1.3308991914090702
       },
       {
-        "feature": "khách",
-        "weight": 1.1408223479704598
+        "feature": "ngày",
+        "weight": 1.1990284157028281
       },
       {
-        "feature": "bí_quyết",
-        "weight": 1.1322524144690165
+        "feature": "cũng",
+        "weight": 1.1629699541359697
+      },
+      {
+        "feature": "bí_mật",
+        "weight": 1.160785963580907
       },
       {
         "feature": "thế_giới",
-        "weight": 1.1244984372421876
+        "weight": 1.1437260034257595
       },
       {
-        "feature": "nhờ",
-        "weight": 1.0924652513653437
+        "feature": "mà",
+        "weight": 1.13249352024308
       },
       {
-        "feature": "từng có",
-        "weight": 1.0880709311652492
+        "feature": "khách",
+        "weight": 1.10701916098129
+      },
+      {
+        "feature": "này",
+        "weight": 1.1054026854158865
+      },
+      {
+        "feature": "nhiều người",
+        "weight": 1.094675098067022
+      },
+      {
+        "feature": "con",
+        "weight": 1.0940153981157896
+      },
+      {
+        "feature": "chưa từng",
+        "weight": 1.0870480072828899
       }
     ]
   },
@@ -271,165 +271,165 @@
     "top_20_clickbait_ngrams": [
       {
         "feature": "bất_ngờ",
-        "weight": 1.2787126165942273
+        "weight": 1.321972954556475
       },
       {
         "feature": "khiến",
-        "weight": 0.9890326683459836
+        "weight": 1.1101992364382451
       },
       {
         "feature": "gây",
-        "weight": 0.85994751067047
-      },
-      {
-        "feature": "thất_bại",
-        "weight": 0.8091597811299115
-      },
-      {
-        "feature": "tiết_lộ",
-        "weight": 0.8073740912330939
-      },
-      {
-        "feature": "tiền",
-        "weight": 0.7776327981837832
-      },
-      {
-        "feature": "đất",
-        "weight": 0.7584060444646695
-      },
-      {
-        "feature": "chưa từng",
-        "weight": 0.7368849759190139
+        "weight": 0.9063324611554696
       },
       {
         "feature": "là",
-        "weight": 0.7333997618152288
+        "weight": 0.8239590609657359
+      },
+      {
+        "feature": "tiết_lộ",
+        "weight": 0.8027790028886035
+      },
+      {
+        "feature": "thất_bại",
+        "weight": 0.7974281768702591
+      },
+      {
+        "feature": "đất",
+        "weight": 0.7899408467694906
+      },
+      {
+        "feature": "tiền",
+        "weight": 0.78594303028925
       },
       {
         "feature": "bán",
-        "weight": 0.7256690650612723
-      },
-      {
-        "feature": "bí_quyết",
-        "weight": 0.656649991823581
-      },
-      {
-        "feature": "con",
-        "weight": 0.6537236453751667
-      },
-      {
-        "feature": "từng có",
-        "weight": 0.6521317945382913
-      },
-      {
-        "feature": "city",
-        "weight": 0.650231452427841
-      },
-      {
-        "feature": "chấn_động",
-        "weight": 0.6420477506763214
-      },
-      {
-        "feature": "ngày",
-        "weight": 0.6371686479127625
-      },
-      {
-        "feature": "khi",
-        "weight": 0.6343035195611071
+        "weight": 0.7378741107392056
       },
       {
         "feature": "giúp",
-        "weight": 0.6218947537411008
+        "weight": 0.735421998375518
       },
       {
-        "feature": "bí_mật",
-        "weight": 0.5985839992598331
+        "feature": "chưa từng",
+        "weight": 0.7154488742845201
       },
       {
-        "feature": "nhờ",
-        "weight": 0.5906323663224476
+        "feature": "khi",
+        "weight": 0.7005716285846258
+      },
+      {
+        "feature": "ngày",
+        "weight": 0.6727219274957522
+      },
+      {
+        "feature": "city",
+        "weight": 0.6621073155051003
+      },
+      {
+        "feature": "bí_quyết",
+        "weight": 0.6406297447968186
+      },
+      {
+        "feature": "con",
+        "weight": 0.6351660368452721
+      },
+      {
+        "feature": "từng có",
+        "weight": 0.6345012373117238
+      },
+      {
+        "feature": "chấn_động",
+        "weight": 0.6291114571623626
+      },
+      {
+        "feature": "mà",
+        "weight": 0.6283212711113753
+      },
+      {
+        "feature": "bạn",
+        "weight": 0.6246372821443894
       }
     ],
     "top_20_non_clickbait_ngrams": [
       {
-        "feature": "nguy_kịch",
-        "weight": -0.601733098247953
-      },
-      {
         "feature": "thế_nào",
-        "weight": -0.5781253581701142
+        "weight": -0.6320628774816197
       },
       {
-        "feature": "có nên",
-        "weight": -0.5737263231996023
+        "feature": "nguy_kịch",
+        "weight": -0.5775789313688338
       },
       {
         "feature": "tai_nạn",
-        "weight": -0.5591902768177712
-      },
-      {
-        "feature": "mưa",
-        "weight": -0.5383892879910254
-      },
-      {
-        "feature": "tài_sản",
-        "weight": -0.5195123634618672
-      },
-      {
-        "feature": "' bị",
-        "weight": -0.5005775897416835
-      },
-      {
-        "feature": "đà_nẵng",
-        "weight": -0.4991544832091185
-      },
-      {
-        "feature": "gây tai_nạn",
-        "weight": -0.49636297382597466
-      },
-      {
-        "feature": "đau",
-        "weight": -0.4942525435412293
-      },
-      {
-        "feature": "du_lịch",
-        "weight": -0.49301221707293597
+        "weight": -0.5702678416342918
       },
       {
         "feature": "nước",
-        "weight": -0.4919761085391097
+        "weight": -0.5337683947065774
       },
       {
-        "feature": "cùng",
-        "weight": -0.4823415626795099
-      },
-      {
-        "feature": "và",
-        "weight": -0.47194296699040417
-      },
-      {
-        "feature": "tp",
-        "weight": -0.47175426363304745
-      },
-      {
-        "feature": "thắng",
-        "weight": -0.4621847165524623
+        "feature": "mưa",
+        "weight": -0.5329487352651043
       },
       {
         "feature": "hỗ_trợ",
-        "weight": -0.46024476922025476
+        "weight": -0.5319593682196638
       },
       {
-        "feature": "báo_chí",
-        "weight": -0.45555676850919385
+        "feature": "du_lịch",
+        "weight": -0.5282240339028128
       },
       {
-        "feature": "suy",
-        "weight": -0.44793684425469016
+        "feature": "cùng",
+        "weight": -0.5279123614125573
+      },
+      {
+        "feature": "tp",
+        "weight": -0.5247847370792579
+      },
+      {
+        "feature": "có nên",
+        "weight": -0.522287625222706
+      },
+      {
+        "feature": "tài_sản",
+        "weight": -0.5219294937009978
       },
       {
         "feature": "phát_triển",
-        "weight": -0.436899288438107
+        "weight": -0.5210984506083471
+      },
+      {
+        "feature": "lái",
+        "weight": -0.5031238127775404
+      },
+      {
+        "feature": "và",
+        "weight": -0.5023334790829215
+      },
+      {
+        "feature": "gây tai_nạn",
+        "weight": -0.49921638601529494
+      },
+      {
+        "feature": "đau",
+        "weight": -0.4757506824558437
+      },
+      {
+        "feature": "' bị",
+        "weight": -0.46651268096042464
+      },
+      {
+        "feature": "đà_nẵng",
+        "weight": -0.46554994295076435
+      },
+      {
+        "feature": "thực_hiện",
+        "weight": -0.4645764237175983
+      },
+      {
+        "feature": "6",
+        "weight": -0.45783272013947407
       }
     ]
   }

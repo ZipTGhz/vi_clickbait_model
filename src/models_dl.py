@@ -300,10 +300,7 @@ def run_dl_experiments(
     y_test = test_df["label_id"].values
     pos_weight = float((y_train == 0).sum() / max((y_train == 1).sum(), 1))
 
-    scaler = StandardScaler()
-    X_train_hc = scaler.fit_transform(train_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
-    X_val_hc = scaler.transform(val_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
-    X_test_hc = scaler.transform(test_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
+    title_only_hc_cols = [c for c in HANDCRAFTED_FEATURE_COLS if not c.startswith("lead_")]
 
     results_list: List[Dict[str, Any]] = []
     predictions_dict: Dict[str, Dict[str, Any]] = {}
@@ -314,6 +311,12 @@ def run_dl_experiments(
     ]
 
     for input_label, text_col, max_len in input_configs:
+        hc_cols = title_only_hc_cols if text_col == "input_option_a" else HANDCRAFTED_FEATURE_COLS
+        scaler = StandardScaler()
+        X_train_hc = scaler.fit_transform(train_df[hc_cols].fillna(0).values)
+        X_val_hc = scaler.transform(val_df[hc_cols].fillna(0).values)
+        X_test_hc = scaler.transform(test_df[hc_cols].fillna(0).values)
+
         vocab = Vocabulary(max_vocab_size=15000, min_freq=1)
         vocab.build_vocab(train_df[text_col].fillna("").tolist())
 
@@ -340,22 +343,22 @@ def run_dl_experiments(
         dl_Readiness = [
             (
                 "BiLSTM",
-                lambda: BiLSTMClassifier(
+                lambda hc_dim=len(hc_cols): BiLSTMClassifier(
                     vocab_size=len(vocab),
                     embedding_dim=128,
                     hidden_dim=64,
-                    hc_dim=len(HANDCRAFTED_FEATURE_COLS),
+                    hc_dim=hc_dim,
                     dropout=0.2,
                 ),
             ),
             (
                 "TextCNN",
-                lambda: TextCNNClassifier(
+                lambda hc_dim=len(hc_cols): TextCNNClassifier(
                     vocab_size=len(vocab),
                     embedding_dim=128,
                     num_filters=64,
                     filter_sizes=(2, 3, 5),
-                    hc_dim=len(HANDCRAFTED_FEATURE_COLS),
+                    hc_dim=hc_dim,
                     dropout=0.2,
                 ),
             ),

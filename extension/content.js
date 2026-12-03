@@ -7,6 +7,7 @@
 (() => {
   if (window.__VN_ACB_INITIALIZED__) return;
   window.__VN_ACB_INITIALIZED__ = true;
+  document.documentElement.dataset.vnAcbActive = "1";
 
   let currentSettings = {
     enabled: true,
@@ -38,6 +39,7 @@
   let tooltipEl = null;
   let tooltipHideTimer = null;
   let activeAnchorEl = null;
+  let activeArticleId = null;
   let readingPillEl = null;
 
   function el(tag, className, text) {
@@ -296,8 +298,9 @@
         e.preventDefault();
         e.stopPropagation();
         reportBtn.disabled = true;
+        let ok = false;
         try {
-          await chrome.runtime.sendMessage({
+          const resp = await chrome.runtime.sendMessage({
             type: "SUBMIT_FEEDBACK",
             payload: {
               url: item.linkUrl || window.location.href,
@@ -307,13 +310,22 @@
               user_suggested_label: pred.is_clickbait ? "non-clickbait" : "clickbait"
             }
           });
+          ok = Boolean(resp && resp.ok);
         } catch (_) {
-          // Bỏ qua lỗi mạng nếu server offline
+          ok = false;
         }
-        reportBtn.replaceChildren(
-          createSvgIcon("check", 14),
-          el("span", "", "Đã gửi")
-        );
+        if (ok) {
+          reportBtn.replaceChildren(
+            createSvgIcon("check", 14),
+            el("span", "", "Đã gửi")
+          );
+        } else {
+          reportBtn.disabled = false;
+          reportBtn.replaceChildren(
+            createSvgIcon("flag", 14),
+            el("span", "", "Lỗi gửi (Offline)")
+          );
+        }
       });
 
       actions.append(neutralBtn, reportBtn);
@@ -334,6 +346,7 @@
     }
 
     const tt = ensureTooltipElement();
+    activeArticleId = articleId;
     renderTooltipContent(tt, item, item.prediction);
 
     clearActiveAnchor();
@@ -378,16 +391,24 @@
           url: item.linkUrl,
           title: item.originalTitle
         });
+        if (activeArticleId !== articleId) return;
         if (resp && resp.ok && resp.result) {
           item.prediction = resp.result;
           item.leadText = resp.result.quick_summary;
+          renderTooltipContent(tt, item, resp.result);
+        } else {
           const currentSapoEl = document.getElementById("vn-acb-tt-sapo-text");
           if (currentSapoEl) {
-            currentSapoEl.textContent = resp.result.quick_summary;
+            currentSapoEl.textContent = item.prediction.quick_summary || "";
           }
         }
       } catch (_) {
-        // Giữ thông báo mặc định nếu không lấy được Sapo
+        if (activeArticleId === articleId) {
+          const currentSapoEl = document.getElementById("vn-acb-tt-sapo-text");
+          if (currentSapoEl) {
+            currentSapoEl.textContent = item.prediction.quick_summary || "";
+          }
+        }
       }
     }
   }
@@ -580,6 +601,8 @@
       readingPillEl = null;
     }
     if (!currentSettings.enabled || !currentSettings.showReadingAssistant) return;
+    const domain = window.location.hostname.replace(/^www\./, "");
+    if ((currentSettings.whitelistedDomains || []).includes(domain)) return;
 
     const h1El = document.querySelector(
       "[data-acb-detail-title], h1.title-detail, h1.article-title, h1.the-article-title, h1.kbwc-title, h1.detail-title, h1"
@@ -588,7 +611,7 @@
       "[data-acb-detail-sapo], p.description, h2.sapo, div.sapo, h2.detail-sapo, .singular-sapo, .article-sapo, .summary, .cms-desc"
     );
 
-    if (!h1El) return;
+    if (!h1El || (!h1El.hasAttribute("data-acb-detail-title") && h1El.querySelector("a"))) return;
     const titleText = (h1El.textContent || "").replace(/\s+/g, " ").trim();
     if (titleText.length < 20) return;
     const leadText = sapoEl ? (sapoEl.textContent || "").replace(/\s+/g, " ").trim() : "";
@@ -693,8 +716,9 @@
     );
     fbBtn.addEventListener("click", async () => {
       fbBtn.disabled = true;
+      let ok = false;
       try {
-        await chrome.runtime.sendMessage({
+        const resp = await chrome.runtime.sendMessage({
           type: "SUBMIT_FEEDBACK",
           payload: {
             url: window.location.href,
@@ -704,13 +728,22 @@
             user_suggested_label: pred.is_clickbait ? "non-clickbait" : "clickbait"
           }
         });
+        ok = Boolean(resp && resp.ok);
       } catch (_) {
-        // Bỏ qua lỗi mạng nếu server offline
+        ok = false;
       }
-      fbBtn.replaceChildren(
-        createSvgIcon("check", 14),
-        el("span", "", "Đã gửi phản hồi")
-      );
+      if (ok) {
+        fbBtn.replaceChildren(
+          createSvgIcon("check", 14),
+          el("span", "", "Đã gửi phản hồi")
+        );
+      } else {
+        fbBtn.disabled = false;
+        fbBtn.replaceChildren(
+          createSvgIcon("flag", 14),
+          el("span", "", "Lỗi gửi (Offline)")
+        );
+      }
     });
     actions.appendChild(fbBtn);
 
@@ -748,15 +781,17 @@
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === "GET_PAGE_SUMMARY") {
       sendResponse({ ok: true, pageStats });
+      return false;
     } else if (msg.type === "SETTINGS_UPDATED") {
       currentSettings = { ...currentSettings, ...msg.settings };
-      void scanAndAnnotatePage();
-      void initReadingAssistantIfDetailPage();
-      sendResponse({ ok: true });
-    } else if (msg.type === "TRIGGER_ARTICLE_MODAL") {
-      setTimeout(() => void initReadingAssistantIfDetailPage(), 150);
-      sendResponse({ ok: true });
+      (async () => {
+        await scanAndAnnotatePage();
+        await initReadingAssistantIfDetailPage();
+        sendResponse({ ok: true, pageStats });
+      })();
+      return true;
     }
+    return false;
   });
 
   window.addEventListener("vn-acb-rescan", () => {

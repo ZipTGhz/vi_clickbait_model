@@ -623,7 +623,7 @@
 
       setTimeout(async () => {
         const detectText = document.getElementById("ext-detect-text");
-        if (window.__VN_ACB_INITIALIZED__) {
+        if (document.documentElement.dataset.vnAcbActive === "1") {
           detectText.textContent = "Chrome Extension đang hoạt động";
           return;
         }
@@ -824,6 +824,7 @@
               body: JSON.stringify({ title, lead_paragraph: sapo }),
               signal: AbortSignal.timeout(4000)
             });
+            if (!resp.ok) return;
             const pred = await resp.json();
             const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
 
@@ -876,9 +877,27 @@
             const repBtn = el("button", "vn-acb-pill-btn");
             repBtn.type = "button";
             repBtn.append(createSvgIcon("flag", 14), el("span", "", "Báo nhầm"));
-            repBtn.addEventListener("click", () => {
+            repBtn.addEventListener("click", async () => {
               repBtn.disabled = true;
-              repBtn.replaceChildren(createSvgIcon("check", 14), el("span", "", "Đã gửi phản hồi"));
+              try {
+                const fbResp = await fetch("/api/feedback", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    url: window.location.href,
+                    title,
+                    lead_paragraph: sapo,
+                    predicted_label: pred.label,
+                    user_suggested_label: pred.is_clickbait ? "non-clickbait" : "clickbait"
+                  }),
+                  signal: AbortSignal.timeout(3000)
+                });
+                if (!fbResp.ok) throw new Error("Feedback failed");
+                repBtn.replaceChildren(createSvgIcon("check", 14), el("span", "", "Đã gửi phản hồi"));
+              } catch (_) {
+                repBtn.disabled = false;
+                repBtn.replaceChildren(createSvgIcon("flag", 14), el("span", "", "Lỗi gửi phản hồi"));
+              }
             });
             actions.appendChild(repBtn);
 

@@ -7,8 +7,10 @@ echo "====================================================================="
 echo " ĐANG KHỞI ĐỘNG VN ANTI-CLICKBAIT AI SERVER (LINUX / MACOS)..."
 echo "====================================================================="
 
-if [ ! -d "venv" ]; then
-    echo "[THÔNG BÁO] Chưa tìm thấy thư mục venv, đang khởi tạo môi trường ảo..."
+PORT="${PORT:-7860}"
+
+if [ ! -f "venv/bin/activate" ]; then
+    echo "[THÔNG BÁO] Chưa tìm thấy môi trường ảo venv hợp lệ (venv/bin/activate), đang khởi tạo..."
     python3 -m venv venv
     source venv/bin/activate
     pip install --upgrade pip
@@ -17,5 +19,5 @@ else
     source venv/bin/activate
 fi
 
-echo "Đang khởi chạy app.py tại http://127.0.0.1:7860 ..."
+echo "Đang khởi chạy app.py tại http://127.0.0.1:${PORT} ..."
 python3 app.py

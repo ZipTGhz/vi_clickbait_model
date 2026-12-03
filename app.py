@@ -8,6 +8,7 @@ Chạy đồng thời trên cùng một cổng (mặc định http://127.0.0.1:7
 
 import os
 import sys
+import html
 import json
 import time
 from datetime import datetime
@@ -42,31 +43,31 @@ DEMO_EXAMPLES = [
     [
         "Hé lộ danh tính người đàn ông bí ẩn xuất hiện cùng nữ diễn viên lúc nửa đêm khiến MXH xôn xao!",
         "Tối 25/10, đoàn làm phim xác nhận người đi cùng nữ diễn viên tại sân bay Tân Sơn Nhất là trợ lý sản xuất hỗ trợ lịch trình quay quảng cáo.",
-        "Ensemble (Khuyên dùng)",
+        "TF-IDF + Logistic Regression",
         0.50,
     ],
     [
         "Bất ngờ với thứ quả mọc dại đầy ở quê Việt Nam nhưng được bán giá tiền triệu tại nước ngoài, biết công dụng ai cũng ngỡ ngàng",
         "Quả tầm bóp (hay còn gọi là thù lù) từng mọc hoang ở nhiều vùng nông thôn Việt Nam hiện được xuất khẩu sang thị trường Nhật Bản và châu Âu nhờ giàu vitamin C.",
-        "Ensemble (Khuyên dùng)",
+        "TF-IDF + Logistic Regression",
         0.50,
     ],
     [
-        "Nghệ AnCảng hàng không Vinh tạm dừng khai thác từ ngày 1/7 để nâng cấp đường băng",
+        "Cảng hàng không Vinh tạm dừng khai thác từ ngày 1/7 để nâng cấp đường băng",
         "Nghệ AnCảng hàng không quốc tế Vinh sẽ đóng cửa tạm thời trong 6 tháng nhằm sửa chữa đường cất hạ cánh và mở rộng sân đỗ tàu bay theo quy hoạch của Bộ Giao thông Vận tải.",
-        "Ensemble (Khuyên dùng)",
+        "TF-IDF + Logistic Regression",
         0.50,
     ],
     [
         "Ngân hàng Nhà nước giữ nguyên lãi suất điều hành nhằm ổn định thị trường tiền tệ quý IV - Báo Điện tử Chính phủ",
         "TTO - Ngày 26/10, Ngân hàng Nhà nước Việt Nam công bố báo cáo điều hành chính sách tiền tệ, tiếp tục duy trì mặt bằng lãi suất hỗ trợ doanh nghiệp phục hồi sản xuất.",
-        "Ensemble (Khuyên dùng)",
+        "TF-IDF + Logistic Regression",
         0.50,
     ],
     [
         "Chỉ vì một thói quen vào buổi sáng mà 90% người Việt mắc phải, người đàn ông 35 tuổi nhận cái kết đắng!",
         "Các bác sĩ Bệnh viện Bạch Mai vừa tiếp nhận một bệnh nhân nam 35 tuổi nhập viện do viêm loét dạ dày cấp tính vì thường xuyên bỏ bữa sáng và uống cà phê đặc khi bụng đói.",
-        "Ensemble (Khuyên dùng)",
+        "TF-IDF + Logistic Regression",
         0.50,
     ],
 ]
@@ -99,7 +100,7 @@ def build_verdict_card_html(res: Dict[str, Any]) -> str:
         bar_col = "linear-gradient(90deg, #51cf66, #2b8a3e)"
 
     reasons_html = "".join(
-        f"<li style='margin-bottom:6px;line-height:1.5;color:#1f2937;'>{r}</li>"
+        f"<li style='margin-bottom:6px;line-height:1.5;color:#1f2937;'>{html.escape(str(r))}</li>"
         for r in res.get("reasons_vi", [])
     )
 
@@ -108,7 +109,7 @@ def build_verdict_card_html(res: Dict[str, Any]) -> str:
         trigger_chips = "".join(
             f"<span style='display:inline-block;background:#ffe3e3;color:#c92a2a;border:1px solid #ffa8a8;"
             f"border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;margin:3px 5px 3px 0;'>"
-            f"⚡ {t['word']} (+{t['weight']:.2f})</span>"
+            f"⚡ {html.escape(str(t['word']))} (+{t['weight']:.2f})</span>"
             for t in triggers
         )
     else:
@@ -116,33 +117,39 @@ def build_verdict_card_html(res: Dict[str, Any]) -> str:
 
     declickbait_block = ""
     if res["is_clickbait"] or level == "yellow":
+        safe_declickbait = html.escape(str(res.get("declickbait_title", "")))
         declickbait_block = f"""
         <div style="margin-top:14px;padding:12px 15px;background:#ffffff;border-left:4px solid #2563eb;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
             <div style="font-size:12px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">
                 ✨ Gợi ý Tháo tít (Tiêu đề trung lập chuẩn báo chí)
             </div>
             <div style="font-size:15px;font-weight:600;color:#111827;line-height:1.45;">
-                “{res['declickbait_title']}”
+                “{safe_declickbait}”
             </div>
         </div>
         """
 
     gap = res.get("semantic_gap", {})
     gap_badge_color = "#dc2626" if gap.get("has_gap") else "#16a34a"
+    safe_badge_text = html.escape(str(res.get("badge_text", "")))
+    safe_verdict_vi = html.escape(str(res.get("verdict_vi", "")))
+    safe_selected_model = html.escape(str(res.get("selected_model", "")))
+    safe_gap_level = html.escape(str(gap.get("level", "Nhất quán")))
+    safe_quick_summary = html.escape(str(res.get("quick_summary", "")))
 
     return f"""
     <div style="background:{bg_grad};border:2px solid {border_col};border-radius:14px;padding:20px;font-family:'Segoe UI',system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,0.05);">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div style="display:flex;align-items:center;gap:10px;">
                 <span style="background:{badge_bg};color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;letter-spacing:0.3px;">
-                    {icon} {res['badge_text']}
+                    {icon} {safe_badge_text}
                 </span>
                 <span style="font-size:17px;font-weight:800;color:#111827;">
-                    {res['verdict_vi']}
+                    {safe_verdict_vi}
                 </span>
             </div>
             <div style="font-size:12.5px;color:#4b5563;background:rgba(255,255,255,0.75);padding:4px 10px;border-radius:6px;font-weight:600;">
-                ⏱️ Suy diễn: {res['infer_time_ms']} ms · Mô hình: {res['selected_model']}
+                ⏱️ Suy diễn: {res['infer_time_ms']} ms · Mô hình: {safe_selected_model}
             </div>
         </div>
 
@@ -178,10 +185,10 @@ def build_verdict_card_html(res: Dict[str, Any]) -> str:
             <div style="background:rgba(255,255,255,0.88);border-radius:10px;padding:11px 14px;">
                 <div style="font-size:12px;font-weight:700;color:#4b5563;margin-bottom:4px;">
                     Đối chiếu Tiêu đề vs Đoạn mở đầu (Sapo):
-                    <span style="color:{gap_badge_color};font-weight:800;">[{gap.get('level', 'Nhất quán')}]</span>
+                    <span style="color:{gap_badge_color};font-weight:800;">[{safe_gap_level}]</span>
                 </div>
                 <div style="font-size:13px;color:#1f2937;line-height:1.4;">
-                    💡 <b>Tóm tắt Sapo:</b> {res['quick_summary']}
+                    💡 <b>Tóm tắt Sapo:</b> {safe_quick_summary}
                 </div>
             </div>
         </div>
@@ -209,6 +216,8 @@ def build_preprocessing_html(prep: Dict[str, Any]) -> str:
             "✓ Chuẩn hóa Unicode NFC, dấu thanh tiếng Việt & Tách từ PyVi</span>"
         )
     badges_html = " ".join(badges)
+    safe_title_seg = html.escape(str(prep.get("title_seg", "")))
+    safe_lead_seg = html.escape(str(prep.get("lead_seg", "") or "(Trống)"))
 
     return f"""
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-family:'Segoe UI',system-ui,sans-serif;font-size:13.5px;">
@@ -217,11 +226,11 @@ def build_preprocessing_html(prep: Dict[str, Any]) -> str:
         </div>
         <div style="margin-bottom:6px;">
             <span style="color:#475569;font-weight:600;">• Tiêu đề sau làm sạch & tách từ (PyVi):</span>
-            <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;color:#0f172a;">{prep.get('title_seg', '')}</code>
+            <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;color:#0f172a;">{safe_title_seg}</code>
         </div>
         <div>
             <span style="color:#475569;font-weight:600;">• Sapo sau làm sạch & tách từ (PyVi):</span>
-            <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;color:#0f172a;">{prep.get('lead_seg', '') or '(Trống)'}</code>
+            <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;color:#0f172a;">{safe_lead_seg}</code>
         </div>
     </div>
     """
@@ -325,7 +334,13 @@ def build_extension_simulator_html(blur_mode: bool = False, sensitivity: float =
     cards_html = ""
     cb_count = 0
     for art in sample_feed:
-        pred = ENGINE.predict_single(art["title"], art["lead"], sensitivity=sensitivity, include_phobert=False)
+        pred = ENGINE.predict_single(
+            art["title"],
+            art["lead"],
+            model_choice="TF-IDF + Logistic Regression",
+            sensitivity=sensitivity,
+            include_phobert=False,
+        )
         lvl = pred["badge_level"]
         if pred["is_clickbait"]:
             cb_count += 1
@@ -517,14 +532,14 @@ with gr.Blocks(title="VN Anti-Clickbait AI — Demo & Extension Hub") as gradio_
                         model_dropdown = gr.Dropdown(
                             label="🤖 Chọn Mô hình Suy diễn",
                             choices=[
-                                "Ensemble (Khuyên dùng)",
+                                "TF-IDF + Logistic Regression",
                                 "PhoBERT-base-v2 (Transformer)",
                                 "TF-IDF + Linear SVM",
-                                "TF-IDF + Logistic Regression",
+                                "Ensemble (Đa mô hình)",
                                 "BiLSTM (Deep Learning)",
                                 "TextCNN (Deep Learning)",
                             ],
-                            value="Ensemble (Khuyên dùng)",
+                            value="TF-IDF + Logistic Regression",
                             scale=3,
                         )
                         sensitivity_slider = gr.Slider(
@@ -669,24 +684,24 @@ api_app = FastAPI(
 
 api_app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["http://127.0.0.1:7860", "http://localhost:7860"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
 class SinglePredictRequest(BaseModel):
-    title: str = Field(..., description="Tiêu đề bài báo")
-    lead_paragraph: str = Field("", description="Đoạn mở đầu / sapo bài báo")
-    model_choice: str = Field("Ensemble (Khuyên dùng)", description="Mô hình lựa chọn")
+    title: str = Field(..., max_length=500, description="Tiêu đề bài báo")
+    lead_paragraph: str = Field("", max_length=2500, description="Đoạn mở đầu / sapo bài báo")
+    model_choice: str = Field("TF-IDF + Logistic Regression", description="Mô hình lựa chọn")
     sensitivity: float = Field(0.50, ge=0.2, le=0.9)
 
 
 class BatchArticleItem(BaseModel):
-    id: str
-    title: str
-    lead_paragraph: str = ""
+    id: str = Field(..., max_length=128)
+    title: str = Field(..., max_length=500)
+    lead_paragraph: str = Field("", max_length=2500)
 
 
 class BatchPredictRequest(BaseModel):
@@ -695,25 +710,37 @@ class BatchPredictRequest(BaseModel):
 
 
 class UrlExtractRequest(BaseModel):
-    url: str
+    url: str = Field(..., max_length=2048)
     sensitivity: float = Field(0.50, ge=0.2, le=0.9)
 
 
 class FeedbackRequest(BaseModel):
-    url: str = ""
-    title: str
-    lead_paragraph: str = ""
-    predicted_label: str
-    user_suggested_label: str
-    comment: str = ""
+    url: str = Field("", max_length=2048)
+    title: str = Field(..., max_length=500)
+    lead_paragraph: str = Field("", max_length=2000)
+    predicted_label: str = Field(..., max_length=64)
+    user_suggested_label: str = Field(..., max_length=64)
+    comment: str = Field("", max_length=1000)
 
 
 @api_app.get("/api/health")
 def api_health():
+    loaded = []
+    if ENGINE.lr_model is not None:
+        loaded.append("Logistic Regression")
+    if ENGINE.svm_model is not None:
+        loaded.append("Linear SVM")
+    if ENGINE.bilstm_model is not None:
+        loaded.append("BiLSTM")
+    if ENGINE.textcnn_model is not None:
+        loaded.append("TextCNN")
+    if ENGINE.phobert_bundle is not None:
+        loaded.append("PhoBERT-base-v2")
     return {
         "status": "ok",
-        "engine": "ClickbaitInferenceEngine (Ensemble SVM + LR + BiLSTM + TextCNN & PhoBERT-base-v2)",
-        "models_loaded": ["Linear SVM", "Logistic Regression", "BiLSTM", "TextCNN", "PhoBERT-base-v2"],
+        "default_model": "TF-IDF + Logistic Regression",
+        "engine": "ClickbaitInferenceEngine (TF-IDF + Logistic Regression mặc định & đối sánh đa mô hình)",
+        "models_loaded": loaded,
     }
 
 
@@ -724,6 +751,7 @@ def api_predict_single(req: SinglePredictRequest):
         lead_paragraph=req.lead_paragraph,
         model_choice=req.model_choice,
         sensitivity=req.sensitivity,
+        include_phobert=("PhoBERT" in req.model_choice),
     )
 
 
@@ -743,7 +771,9 @@ def api_analyze_url(req: UrlExtractRequest):
     pred = ENGINE.predict_single(
         title=scraped["title"],
         lead_paragraph=scraped["lead_paragraph"],
+        model_choice="TF-IDF + Logistic Regression",
         sensitivity=req.sensitivity,
+        include_phobert=False,
     )
     pred["scraped_source"] = scraped["source"]
     pred["scraped_url"] = scraped["url"]

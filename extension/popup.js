@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     cpCleanScore.classList.remove("is-clean", "is-caution", "is-clickbait");
 
     if (total > 0) {
-      const cleanRatio = Math.round(((total - clickbait) / total) * 100);
+      const cleanRatio = Math.round((clean / total) * 100);
       cpCleanScore.textContent = `Độ sạch ${cleanRatio}%`;
       if (cleanRatio >= 75) cpCleanScore.classList.add("is-clean");
       else if (cleanRatio >= 50) cpCleanScore.classList.add("is-caution");
@@ -208,6 +208,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
   }
 
+  const linkGradio = document.getElementById("link-gradio");
+  const apiUrl = (stored.apiUrl || "http://127.0.0.1:7860").replace(/\/+$/, "");
+  if (linkGradio) {
+    linkGradio.href = apiUrl;
+  }
+
   toggleEnabled.checked = Boolean(stored.enabled);
   toggleBlur.checked = Boolean(stored.blurClickbait);
   toggleHover.checked = Boolean(stored.showHoverSummary);
@@ -228,7 +234,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       engineStatus.classList.remove("is-online", "is-offline");
       if (resp && resp.online) {
         engineStatus.classList.add("is-online");
-        engineStatusText.textContent = "AI Server Online · Ensemble 4 mô hình";
+        engineStatusText.textContent = "AI Server Online · TF-IDF + Logistic Regression";
       } else {
         engineStatus.classList.add("is-offline");
         engineStatusText.textContent = "Local ML Engine · Hoạt động offline";
@@ -293,13 +299,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       await chrome.storage.local.set(newSettings);
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (tab && tab.id) {
-        await chrome.tabs.sendMessage(tab.id, {
+        const resp = await chrome.tabs.sendMessage(tab.id, {
           type: "SETTINGS_UPDATED",
           settings: newSettings
         });
-        setTimeout(() => {
-          void queryActiveTabSummary();
-        }, 350);
+        if (resp && resp.pageStats) {
+          renderPageSummary(resp.pageStats);
+        } else {
+          await queryActiveTabSummary();
+        }
+        const latest = await chrome.storage.local.get("stats");
+        if (latest && latest.stats) renderStats(latest.stats);
       }
     } catch (_) {
       // Tab hiện tại không chạy content script
@@ -321,7 +331,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   btnOpenDemo.addEventListener("click", async () => {
     if (!hasChromeExt) return;
     try {
-      await chrome.tabs.create({ url: "http://127.0.0.1:7860/demo-news" });
+      await chrome.tabs.create({ url: `${apiUrl}/demo-news` });
     } catch (_) {
       // Bỏ qua
     }

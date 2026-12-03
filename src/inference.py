@@ -10,6 +10,8 @@ import os
 import re
 import time
 import json
+import socket
+import ipaddress
 import warnings
 import urllib.parse
 from typing import Dict, List, Tuple, Any, Optional
@@ -133,8 +135,29 @@ class ClickbaitInferenceEngine:
         self.benchmarks: List[Dict[str, Any]] = []
         self.eda_stats: Dict[str, Any] = {}
         self.feature_importance: Dict[str, Any] = {}
+        self.title_alpha: float = 1.0
+        self.ensemble_weights: Tuple[float, float, float, float] = (0.20, 0.25, 0.05, 0.50)
 
         self._initialize()
+
+    def _load_ensemble_weights(self) -> Tuple[float, float, float, float]:
+        """Đọc bộ trọng số Ensemble 4 mô hình tốt nhất trên Validation nếu có."""
+        bench_path = os.path.join(self.results_dir, "val_hyperparameter_benchmarks.json")
+        if os.path.exists(bench_path):
+            try:
+                with open(bench_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                cfg = next(
+                    (c for c in data.get("ensemble_comparison_configs", []) if "Ràng buộc đủ 4 mô hình" in c.get("config_name", "")),
+                    None,
+                )
+                if cfg and "weights_str" in cfg:
+                    vals = [float(x) for x in cfg["weights_str"].strip("()").split(",")]
+                    if len(vals) == 4:
+                        return (vals[0], vals[1], vals[2], vals[3])
+            except Exception:
+                pass
+        return (0.20, 0.25, 0.05, 0.50)
 
     def _initialize(self) -> None:
         """Khởi tạo dữ liệu, khôi phục các bộ biến đổi và nạp trọng số mô hình."""
@@ -163,11 +186,14 @@ class ClickbaitInferenceEngine:
 
         # 1. Khởi tạo không gian đặc trưng TF-IDF + Hand-crafted cho ML (Option B: Title + Lead)
         svm_path = os.path.join(self.results_dir, "best_ml_linear_svm.joblib")
+        saved_title_vec = None
         if os.path.exists(svm_path):
             saved_bundle = joblib.load(svm_path)
             self.svm_model = saved_bundle["model"]
             self.vectorizer = saved_bundle["vectorizer"]
+            saved_title_vec = saved_bundle.get("title_vec")
             self.ml_scaler = saved_bundle["scaler"]
+            self.title_alpha = float(saved_bundle.get("title_alpha", 1.0))
         else:
             self.vectorizer = TfidfVectorizer(
                 ngram_range=(1, 2),
@@ -180,15 +206,19 @@ class ClickbaitInferenceEngine:
             self.ml_scaler = MinMaxScaler()
             self.ml_scaler.fit(self.train_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
 
-        # Khởi tạo title_vec giống hệt trong src/models_ml.py
-        self.title_vec = TfidfVectorizer(
-            ngram_range=(1, 2),
-            max_features=6000,
-            sublinear_tf=True,
-            min_df=2,
-            token_pattern=r"(?u)\b\w[\w_]*\b|[?!\"']",
-        )
-        X_tr_title = self.title_vec.fit_transform(self.train_df["title_seg"].fillna("")) * 1.25
+        # Khởi tạo hoặc nạp title_vec giống hệt trong src/models_ml.py
+        if saved_title_vec is not None:
+            self.title_vec = saved_title_vec
+            X_tr_title = self.title_vec.transform(self.train_df["title_seg"].fillna("")) * self.title_alpha
+        else:
+            self.title_vec = TfidfVectorizer(
+                ngram_range=(1, 2),
+                max_features=6000,
+                sublinear_tf=True,
+                min_df=2,
+                token_pattern=r"(?u)\b\w[\w_]*\b|[?!\"']",
+            )
+            X_tr_title = self.title_vec.fit_transform(self.train_df["title_seg"].fillna("")) * self.title_alpha
         X_tr_tfidf = self.vectorizer.transform(self.train_df["input_option_b"].fillna(""))
         X_tr_hc = self.ml_scaler.transform(self.train_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
         X_train_full = hstack([X_tr_tfidf, X_tr_title, csr_matrix(X_tr_hc)], format="csr")
@@ -247,37 +277,30 @@ class ClickbaitInferenceEngine:
             except Exception as e:
                 print(f"[ENGINE] Không thể đọc phobert_head.joblib: {e}")
 
+        self.ensemble_weights = self._load_ensemble_weights()
+
         # 3. Tính toán hoặc nạp bảng Benchmark trên tập Test
         self._load_or_compute_benchmarks()
 
     def _ensure_phobert_loaded(self) -> bool:
-        """Nạp lười (lazy-load) PhobertTokenizer & RobertaModel từ cache cục bộ khi cần suy diễn."""
+        """Nạp lười (lazy-load) PhobertTokenizer & RobertaModel chuẩn HuggingFace (ưu tiên cache cục bộ)."""
         if self.phobert_bundle is None:
             return False
         if self.phobert_backbone is not None and self.phobert_tokenizer is not None:
             return True
 
         try:
-            from transformers import PhobertTokenizer, RobertaConfig, RobertaModel
+            from transformers import AutoTokenizer, AutoModel
 
-            blob_dir = os.path.expanduser("~/.cache/huggingface/hub/models--vinai--phobert-base-v2/blobs")
-            vocab_file = os.path.join(blob_dir, "0dbdec11459dd9d1f6e985bf6c58dbcf6adaeabd")
-            merges_file = os.path.join(blob_dir, "b9a70c1a314ef0c6d97dffd98b34a1c60b988a6e")
-            config_file = os.path.join(blob_dir, "e800588c3293ac52317fecd3cec98e36cdfcfae8")
-            weights_file = os.path.join(blob_dir, "7ba09eb4c244a5b3a49ad76d52d129ac085b61f5c6287de7f99508b02be589f9")
-
-            if os.path.exists(vocab_file) and os.path.exists(weights_file):
-                self.phobert_tokenizer = PhobertTokenizer(vocab_file=vocab_file, merges_file=merges_file)
-                config = RobertaConfig.from_json_file(config_file)
-                backbone = RobertaModel(config, add_pooling_layer=False)
-                sd = torch.load(weights_file, map_location="cpu", weights_only=False)
-                cleaned_sd = {
-                    (k.replace("roberta.", "") if k.startswith("roberta.") else k): v
-                    for k, v in sd.items()
-                }
-                backbone.load_state_dict(cleaned_sd, strict=False)
-                self.phobert_backbone = backbone.to(self.device).eval()
-                return True
+            model_id = self.phobert_bundle.get("model_name", "vinai/phobert-base-v2")
+            try:
+                self.phobert_tokenizer = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
+                backbone = AutoModel.from_pretrained(model_id, add_pooling_layer=False, local_files_only=True)
+            except Exception:
+                self.phobert_tokenizer = AutoTokenizer.from_pretrained(model_id)
+                backbone = AutoModel.from_pretrained(model_id, add_pooling_layer=False)
+            self.phobert_backbone = backbone.to(self.device).eval()
+            return True
         except Exception as e:
             print(f"[ENGINE] Không thể khởi tạo PhoBERT backbone: {e}")
         return False
@@ -348,7 +371,7 @@ class ClickbaitInferenceEngine:
 
         y_test = self.test_df["label_id"].values
         X_te_tfidf = self.vectorizer.transform(self.test_df["input_option_b"].fillna(""))
-        X_te_title = self.title_vec.transform(self.test_df["title_seg"].fillna("")) * 1.25
+        X_te_title = self.title_vec.transform(self.test_df["title_seg"].fillna("")) * self.title_alpha
         X_te_hc_ml = self.ml_scaler.transform(self.test_df[HANDCRAFTED_FEATURE_COLS].fillna(0).values)
         X_test_ml = hstack([X_te_tfidf, X_te_title, csr_matrix(X_te_hc_ml)], format="csr")
 
@@ -435,15 +458,17 @@ class ClickbaitInferenceEngine:
             textcnn_probs = svm_probs
 
         # 5. Hybrid Ensemble (Linear SVM + Logistic Regression + BiLSTM + TextCNN)
-        ens_probs = 0.35 * svm_probs + 0.20 * lr_probs + 0.22 * bilstm_probs + 0.23 * textcnn_probs
-        ens_preds = (ens_probs >= 0.48).astype(int)
+        w_svm, w_lr, w_lstm, w_cnn = self.ensemble_weights
+        ens_probs = w_svm * svm_probs + w_lr * lr_probs + w_lstm * bilstm_probs + w_cnn * textcnn_probs
+        ens_preds = (ens_probs >= 0.50).astype(int)
+        ens_ms = (svm_ms if self.svm_model is not None else 0.0) + lr_ms + (bilstm_ms if self.bilstm_model is not None else 0.0) + (textcnn_ms if self.textcnn_model is not None else 0.0)
         benchmarks.append(
             compute_metrics(
                 y_test, ens_preds, ens_probs,
-                model_group="Hybrid Ensemble (SOTA)",
-                model_name="Ensemble (Linear SVM + BiLSTM + TextCNN)",
+                model_group="Hybrid Ensemble",
+                model_name="Hybrid Ensemble (SVM + LR + BiLSTM + TextCNN)",
                 input_type="Title + Lead",
-                infer_time_ms_per_sample=round(svm_ms + bilstm_ms + textcnn_ms, 3),
+                infer_time_ms_per_sample=round(ens_ms, 3),
             )
         )
 
@@ -488,7 +513,7 @@ class ClickbaitInferenceEngine:
         self,
         title: str,
         lead_paragraph: str = "",
-        model_choice: str = "Ensemble (Khuyên dùng)",
+        model_choice: str = "TF-IDF + Logistic Regression",
         sensitivity: float = 0.50,
         include_phobert: bool = True,
     ) -> Dict[str, Any]:
@@ -497,6 +522,9 @@ class ClickbaitInferenceEngine:
         Trả về đầy đủ xác suất của từng mô hình, đặc trưng ngôn ngữ, giải thích XAI,
         đánh giá độ lệch ngữ nghĩa và tiêu đề trung lập gợi ý (De-clickbait).
         """
+        if include_phobert or "PhoBERT" in model_choice:
+            self._ensure_phobert_loaded()
+
         t0 = time.perf_counter()
         raw_title = str(title or "").strip()
         raw_lead = str(lead_paragraph or "").strip()
@@ -510,7 +538,7 @@ class ClickbaitInferenceEngine:
 
         title_seg = segment_vietnamese(title_clean)
         lead_seg = segment_vietnamese(lead_clean)
-        input_option_b = f"{title_seg} [SEP] {lead_seg}" if lead_seg else f"{title_seg} [SEP]"
+        input_option_b = f"{title_seg} [SEP] {lead_seg}" if lead_seg else title_seg
 
         # Trích xuất 12 đặc trưng thủ công
         temp_df = pd.DataFrame([{"title_clean": title_clean, "lead_clean": lead_clean}])
@@ -519,7 +547,7 @@ class ClickbaitInferenceEngine:
 
         # Biến đổi đặc trưng cho ML
         X_tfidf = self.vectorizer.transform([input_option_b])
-        X_title = self.title_vec.transform([title_seg]) * 1.25
+        X_title = self.title_vec.transform([title_seg]) * self.title_alpha
         X_hc_ml = self.ml_scaler.transform(hc_raw_vals)
         X_ml = hstack([X_tfidf, X_title, csr_matrix(X_hc_ml)], format="csr")
 
@@ -548,8 +576,9 @@ class ClickbaitInferenceEngine:
                 else svm_prob
             )
 
-        # Trọng số Hybrid Ensemble được tối ưu trên tập Validation (val.csv): SVM=0.20, LR=0.25, BiLSTM=0.05, TextCNN=0.50
-        ensemble_prob = 0.20 * svm_prob + 0.25 * lr_prob + 0.05 * bilstm_prob + 0.50 * textcnn_prob
+        # Trọng số Hybrid Ensemble được tối ưu trên tập Validation
+        w_svm, w_lr, w_lstm, w_cnn = self.ensemble_weights
+        ensemble_prob = w_svm * svm_prob + w_lr * lr_prob + w_lstm * bilstm_prob + w_cnn * textcnn_prob
 
         phobert_prob: Optional[float] = None
         if include_phobert or "PhoBERT" in model_choice:
@@ -661,35 +690,79 @@ class ClickbaitInferenceEngine:
     ) -> List[Dict[str, Any]]:
         """
         Quét hàng loạt bài báo (dùng cho Content Script của Chrome Extension khi lướt trang chủ).
-        Tối ưu hóa vector hóa để xử lý 30-50 tiêu đề trong <15ms.
+        Vector hóa ma trận đặc trưng 1 lần bằng TF-IDF + Logistic Regression (mô hình mặc định).
         """
         if not items:
             return []
 
-        results = []
+        cleaned_titles = []
+        cleaned_leads = []
+        seg_titles = []
+        seg_leads = []
+        inputs_b = []
+
         for item in items:
-            item_id = item.get("id", "")
-            title = item.get("title", "")
-            lead = item.get("lead_paragraph", "")
-            pred = self.predict_single(
-                title=title,
-                lead_paragraph=lead,
-                model_choice="TF-IDF + Logistic Regression",
-                sensitivity=sensitivity,
-                include_phobert=False,
+            t_clean = clean_title(str(item.get("title", "") or "").strip())
+            l_clean = clean_lead_paragraph(str(item.get("lead_paragraph", "") or "").strip())
+            t_seg = segment_vietnamese(t_clean)
+            l_seg = segment_vietnamese(l_clean)
+            cleaned_titles.append(t_clean)
+            cleaned_leads.append(l_clean)
+            seg_titles.append(t_seg)
+            seg_leads.append(l_seg)
+            inputs_b.append(f"{t_seg} [SEP] {l_seg}" if l_seg else t_seg)
+
+        hc_df = extract_handcrafted_features(
+            pd.DataFrame({"title_clean": cleaned_titles, "lead_clean": cleaned_leads})
+        )
+        hc_raw = hc_df[HANDCRAFTED_FEATURE_COLS].values
+        X_tfidf = self.vectorizer.transform(inputs_b)
+        X_title = self.title_vec.transform(seg_titles) * self.title_alpha
+        X_hc = self.ml_scaler.transform(hc_raw)
+        X_ml = hstack([X_tfidf, X_title, csr_matrix(X_hc)], format="csr")
+        probs = self.lr_model.predict_proba(X_ml)[:, 1]
+
+        results = []
+        for idx, item in enumerate(items):
+            prob = float(probs[idx])
+            is_clickbait = prob >= sensitivity
+            label = "clickbait" if is_clickbait else "non-clickbait"
+
+            if prob >= max(sensitivity + 0.12, 0.62):
+                badge_level = "red"
+                badge_text = f"Giật tít · {int(round(prob * 100))}%"
+                verdict_vi = "TIN GIẬT TÍT / CÂU VIEW CAO"
+            elif prob >= max(sensitivity - 0.10, 0.40):
+                badge_level = "yellow"
+                badge_text = f"Chú ý · {int(round(prob * 100))}%"
+                verdict_vi = "TIÊU ĐỀ CÓ YẾU TỐ GÂY TÒ MÒ / CẢM XÚC"
+            else:
+                badge_level = "green"
+                badge_text = "Không giật tít"
+                verdict_vi = "TIN KHÔNG GIẬT TÍT"
+
+            _, trigger_words, orthodox_words = self._analyze_tokens(seg_titles[idx], seg_leads[idx])
+            hc_dict = {col: float(hc_df.iloc[idx][col]) for col in HANDCRAFTED_FEATURE_COLS}
+            reasons_vi, _ = self._generate_user_explanations(
+                cleaned_titles[idx], cleaned_leads[idx], prob, trigger_words, orthodox_words, hc_dict
             )
+            quick_summary = self._build_quick_summary(cleaned_titles[idx], cleaned_leads[idx])
+            declickbait_title = self._generate_declickbait_title(
+                cleaned_titles[idx], cleaned_leads[idx], is_clickbait or badge_level == "yellow"
+            )
+
             results.append({
-                "id": item_id,
-                "label": pred["label"],
-                "is_clickbait": pred["is_clickbait"],
-                "prob_clickbait": pred["prob_clickbait"],
-                "badge_level": pred["badge_level"],
-                "badge_text": pred["badge_text"],
-                "verdict_vi": pred["verdict_vi"],
-                "trigger_words": pred["trigger_words"],
-                "reasons_vi": pred["reasons_vi"][:2],
-                "quick_summary": pred["quick_summary"],
-                "declickbait_title": pred["declickbait_title"],
+                "id": item.get("id", ""),
+                "label": label,
+                "is_clickbait": bool(is_clickbait),
+                "prob_clickbait": round(prob, 4),
+                "badge_level": badge_level,
+                "badge_text": badge_text,
+                "verdict_vi": verdict_vi,
+                "trigger_words": trigger_words[:8],
+                "reasons_vi": reasons_vi[:2],
+                "quick_summary": quick_summary,
+                "declickbait_title": declickbait_title,
             })
         return results
 
@@ -925,13 +998,45 @@ class ClickbaitInferenceEngine:
         return neutral or title_clean
 
 
-def extract_article_from_url(url: str, timeout: int = 8) -> Dict[str, str]:
+def _validate_public_http_url(url: str) -> str:
+    """Xác thực URL là HTTP/HTTPS công cộng hợp lệ, chống SSRF vào loopback/private IP."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("URL không hợp lệ. Vui lòng nhập đường dẫn bắt đầu bằng http:// hoặc https://")
+
+    host = parsed.hostname.strip().lower()
+    if host in ("localhost", "localhost.localdomain"):
+        raise ValueError("Từ chối truy cập địa chỉ nội bộ (SSRF protection).")
+
+    try:
+        addr_infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"Không thể phân giải tên miền: {host}") from exc
+
+    if not addr_infos:
+        raise ValueError(f"Không tìm thấy địa chỉ IP cho tên miền: {host}")
+
+    for info in addr_infos:
+        ip_str = info[4][0]
+        ip_obj = ipaddress.ip_address(ip_str)
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            raise ValueError("Từ chối truy cập địa chỉ IP nội bộ hoặc đặc biệt (SSRF protection).")
+    return url
+
+
+def extract_article_from_url(url: str, timeout: int = 8, max_bytes: int = 2 * 1024 * 1024) -> Dict[str, str]:
     """
     Tự động tải và bóc tách Tiêu đề (`title`), Đoạn mở đầu (`lead_paragraph`) và Nguồn báo (`source`)
-    từ URL bài báo tiếng Việt (VnExpress, Dân Trí, Tuổi Trẻ, Thanh Niên, Báo Mới, Kênh14, SaoStar, 24h, CafeF...).
+    từ URL bài báo tiếng Việt (có kiểm tra chống SSRF và giới hạn dung lượng tải).
     """
-    if not url or not url.startswith(("http://", "https://")):
-        raise ValueError("URL không hợp lệ. Vui lòng nhập đường dẫn bắt đầu bằng http:// hoặc https://")
+    current_url = _validate_public_http_url(url)
 
     headers = {
         "User-Agent": (
@@ -940,12 +1045,35 @@ def extract_article_from_url(url: str, timeout: int = 8) -> Dict[str, str]:
         ),
         "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
     }
-    resp = requests.get(url, headers=headers, timeout=timeout)
-    resp.raise_for_status()
-    resp.encoding = resp.apparent_encoding or "utf-8"
-    html = resp.text
 
-    domain = urllib.parse.urlparse(url).netloc.replace("www.", "")
+    resp = None
+    for _ in range(4):
+        _validate_public_http_url(current_url)
+        resp = requests.get(current_url, headers=headers, timeout=timeout, allow_redirects=False, stream=True)
+        if 300 <= resp.status_code < 400 and resp.headers.get("Location"):
+            next_url = urllib.parse.urljoin(current_url, resp.headers["Location"])
+            resp.close()
+            current_url = next_url
+            continue
+        break
+
+    assert resp is not None
+    resp.raise_for_status()
+    chunks = []
+    downloaded = 0
+    for chunk in resp.iter_content(chunk_size=16384):
+        if not chunk:
+            continue
+        chunks.append(chunk)
+        downloaded += len(chunk)
+        if downloaded >= max_bytes:
+            break
+    raw_bytes = b"".join(chunks)[:max_bytes]
+    encoding = resp.encoding or resp.apparent_encoding or "utf-8"
+    resp.close()
+    html = raw_bytes.decode(encoding, errors="replace")
+
+    domain = urllib.parse.urlparse(current_url).netloc.replace("www.", "")
     title = ""
     lead = ""
 
@@ -985,7 +1113,7 @@ def extract_article_from_url(url: str, timeout: int = 8) -> Dict[str, str]:
             lead = m_desc.group(1)
 
     return {
-        "url": url,
+        "url": current_url,
         "source": domain,
         "title": clean_title(title),
         "lead_paragraph": clean_lead_paragraph(lead),

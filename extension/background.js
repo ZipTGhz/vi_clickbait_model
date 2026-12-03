@@ -22,7 +22,46 @@ const DEFAULT_SETTINGS = {
   }
 };
 
+const ALLOWED_NEWS_DOMAINS = [
+  "vnexpress.net",
+  "kenh14.vn",
+  "24h.com.vn",
+  "baomoi.com",
+  "tuoitre.vn",
+  "thanhnien.vn",
+  "vietnamnet.vn",
+  "saostar.vn",
+  "dantri.com.vn",
+  "cafef.vn",
+  "znews.vn",
+  "soha.vn",
+  "vtcnews.vn",
+  "bongdaplus.vn"
+];
+
+function isAllowedArticleUrl(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    const host = u.hostname.toLowerCase();
+    return ALLOWED_NEWS_DOMAINS.some(d => host === d || host.endsWith(`.${d}`));
+  } catch (_) {
+    return false;
+  }
+}
+
 let MODEL_WEIGHTS = null;
+const tabScannedKeys = new Map();
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  tabScannedKeys.delete(tabId);
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.stats?.newValue?.totalScanned === 0) {
+    tabScannedKeys.clear();
+  }
+});
 
 async function loadLocalWeights() {
   if (MODEL_WEIGHTS) return MODEL_WEIGHTS;
@@ -49,7 +88,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 /**
  * Suy diễn Tầng 1 (Local ML Scoring) dựa trên trọng số n-gram từ Linear SVM/Logistic Regression
- * kết hợp 12 đặc trưng thủ công (Hand-crafted features).
+ * kết hợp 5 đặc trưng hình thái tiêu đề (?, !, dấu ngoặc kép, dấu ba chấm, con số).
  */
 async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50) {
   const weightsData = await loadLocalWeights();
@@ -62,11 +101,19 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
   const lowerTitle = cleanTitle.toLowerCase();
   const lowerLead = cleanLead.toLowerCase();
 
-  let rawScore = -0.35; // Bias cơ sở (do tỉ lệ clickbait trong tập dữ liệu ~31.2%)
+  let rawScore = -0.79; // Bias cơ sở ứng với logit(0.3105) ≈ -0.798 của tập dữ liệu sạch
   const triggerWords = [];
   const seenTriggers = new Set();
 
-  // 1. Quét các cụm từ giật gân đặc trưng (Multi-word phrases)
+  const words = lowerTitle
+    .replace(/[.,:;()[\]"'“”‘’?!…]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const usedUnigramIndices = new Set();
+  const usedBigramStarts = new Set();
+
+  // 1. Quét các cụm từ giật gân đặc trưng (Multi-word phrases) và đánh dấu tránh cộng trùng
   for (const phrase of sensationalPhrases) {
     if (lowerTitle.includes(phrase)) {
       const segKey = phrase.replace(/\s+/g, "_");
@@ -75,6 +122,20 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
       if (!seenTriggers.has(phrase)) {
         seenTriggers.add(phrase);
         triggerWords.push({ word: phrase, weight: Number(w.toFixed(2)) });
+      }
+      const pTokens = phrase.split(/\s+/).filter(Boolean);
+      for (let i = 0; i <= words.length - pTokens.length; i++) {
+        let matched = true;
+        for (let k = 0; k < pTokens.length; k++) {
+          if (words[i + k] !== pTokens[k]) {
+            matched = false;
+            break;
+          }
+        }
+        if (matched) {
+          for (let k = 0; k < pTokens.length; k++) usedUnigramIndices.add(i + k);
+          for (let k = 0; k < pTokens.length - 1; k++) usedBigramStarts.add(i + k);
+        }
       }
     }
   }
@@ -86,17 +147,13 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
     }
   }
 
-  // 3. Quét unigram & bigram theo trọng số thực tế trong model_weights.json
-  const words = lowerTitle
-    .replace(/[.,:;()[\]"'“”‘’?!…]/g, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-
+  // 3. Quét unigram & bigram (gạch dưới và dấu cách) theo trọng số thực tế trong model_weights.json
   for (let i = 0; i < words.length; i++) {
     const u = words[i];
-    if (i + 1 < words.length) {
+    if (i + 1 < words.length && !usedBigramStarts.has(i)) {
       const compound = `${u}_${words[i + 1]}`;
-      const cw = tokenWeights[compound];
+      const spacedBigram = `${u} ${words[i + 1]}`;
+      const cw = tokenWeights[compound] !== undefined ? tokenWeights[compound] : tokenWeights[spacedBigram];
       if (cw !== undefined) {
         rawScore += cw * 0.28;
         const disp = `${u} ${words[i + 1]}`;
@@ -106,12 +163,14 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
         }
       }
     }
-    const uw = tokenWeights[u];
-    if (uw !== undefined && Math.abs(uw) >= 0.35) {
-      rawScore += uw * 0.16;
-      if (uw >= 0.65 && u.length > 2 && !seenTriggers.has(u)) {
-        seenTriggers.add(u);
-        triggerWords.push({ word: u, weight: Number(uw.toFixed(2)) });
+    if (!usedUnigramIndices.has(i)) {
+      const uw = tokenWeights[u];
+      if (uw !== undefined && Math.abs(uw) >= 0.35) {
+        rawScore += uw * 0.16;
+        if (uw >= 0.65 && u.length > 2 && !seenTriggers.has(u)) {
+          seenTriggers.add(u);
+          triggerWords.push({ word: u, weight: Number(uw.toFixed(2)) });
+        }
       }
     }
   }
@@ -207,7 +266,7 @@ async function predictLocalSingle(title, leadParagraph = "", sensitivity = 0.50)
 }
 
 /**
- * Thử gọi API Backend (Ensemble 4 mô hình) với timeout ngắn, nếu tắt server thì tự động chạy Local ML.
+ * Thử gọi API Backend (TF-IDF + Logistic Regression mặc định) với timeout ngắn, nếu tắt server thì chạy Local ML.
  */
 async function handlePredictBatch(items, sensitivity, apiUrl) {
   try {
@@ -219,7 +278,7 @@ async function handlePredictBatch(items, sensitivity, apiUrl) {
     });
     if (resp.ok) {
       const data = await resp.json();
-      return { results: data.results, engine: "server_ensemble" };
+      return { results: data.results, engine: "server_lr" };
     }
   } catch (_) {
     // Fallback xuống Local ML Engine
@@ -241,14 +300,14 @@ async function handlePredictSingle(title, leadParagraph, sensitivity, apiUrl) {
       body: JSON.stringify({
         title,
         lead_paragraph: leadParagraph || "",
-        model_choice: "Ensemble (Khuyên dùng)",
+        model_choice: "TF-IDF + Logistic Regression",
         sensitivity
       }),
       signal: AbortSignal.timeout(2500)
     });
     if (resp.ok) {
       const data = await resp.json();
-      return { ...data, engine_mode: "server_ensemble" };
+      return { ...data, engine_mode: "server_lr" };
     }
   } catch (_) {
     // Fallback
@@ -257,9 +316,13 @@ async function handlePredictSingle(title, leadParagraph, sensitivity, apiUrl) {
 }
 
 /**
- * Trích xuất nhanh đoạn Sapo từ URL bài báo khi người dùng rê chuột vào tiêu đề trên trang chủ.
+ * Trích xuất nhanh đoạn Sapo từ URL bài báo (chỉ chấp nhận 14 trang báo hợp lệ, chống SSRF).
  */
 async function handleFetchArticleSapo(articleUrl, title, sensitivity, apiUrl) {
+  if (!isAllowedArticleUrl(articleUrl)) {
+    return null;
+  }
+
   // Ưu tiên nhờ Backend trích xuất nếu đang chạy
   try {
     const resp = await fetch(`${apiUrl}/api/analyze_url`, {
@@ -282,7 +345,9 @@ async function handleFetchArticleSapo(articleUrl, title, sensitivity, apiUrl) {
     const html = await resp.text();
     const ogDescMatch =
       html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) ||
-      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i) ||
+      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) ||
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i);
     const lead = ogDescMatch ? ogDescMatch[1].trim() : "";
     if (lead) {
       return await handlePredictSingle(title, lead, sensitivity, apiUrl);
@@ -300,17 +365,39 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const sensitivity = Number(settings.sensitivity || 0.50);
 
       if (message.type === "PREDICT_BATCH") {
-        const data = await handlePredictBatch(message.items || [], sensitivity, apiUrl);
+        const items = message.items || [];
+        const data = await handlePredictBatch(items, sensitivity, apiUrl);
 
-        // Cập nhật thống kê bảo vệ người dùng
-        const cbCount = data.results.filter(r => r.is_clickbait).length;
-        const curStats = settings.stats || { totalScanned: 0, clickbaitDetected: 0, minutesSaved: 0 };
+        // Thống nhất đếm theo badge_level === "red" khớp content.js & popup.js và chống cộng dồn lặp
+        const cbCount = data.results.filter(r => r.badge_level === "red").length;
+        const tabId = sender.tab?.id ?? -1;
+        const tabUrl = sender.tab?.url || "unknown";
+        if (!tabScannedKeys.has(tabId)) {
+          tabScannedKeys.set(tabId, new Set());
+        }
+        const seenSet = tabScannedKeys.get(tabId);
+        const titleById = new Map(items.map(it => [it.id, it.title || ""]));
+        let newTotal = 0;
+        let newCb = 0;
+        for (const r of data.results) {
+          const key = `${tabUrl}::${titleById.get(r.id) || r.id}`;
+          if (!seenSet.has(key)) {
+            seenSet.add(key);
+            newTotal += 1;
+            if (r.badge_level === "red") newCb += 1;
+          }
+        }
+
+        const latestStorage = await chrome.storage.local.get("stats");
+        const curStats = latestStorage.stats || { totalScanned: 0, clickbaitDetected: 0, minutesSaved: 0 };
         const updatedStats = {
-          totalScanned: curStats.totalScanned + data.results.length,
-          clickbaitDetected: curStats.clickbaitDetected + cbCount,
-          minutesSaved: Number((curStats.minutesSaved + cbCount * 1.5).toFixed(1))
+          totalScanned: curStats.totalScanned + newTotal,
+          clickbaitDetected: curStats.clickbaitDetected + newCb,
+          minutesSaved: Number((curStats.minutesSaved + newCb * 1.5).toFixed(1))
         };
-        await chrome.storage.local.set({ stats: updatedStats });
+        if (newTotal > 0 || !latestStorage.stats) {
+          await chrome.storage.local.set({ stats: updatedStats });
+        }
 
         if (sender.tab && sender.tab.id) {
           try {
@@ -346,14 +433,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: Boolean(res), result: res });
       } else if (message.type === "SUBMIT_FEEDBACK") {
         try {
-          await fetch(`${apiUrl}/api/feedback`, {
+          const resp = await fetch(`${apiUrl}/api/feedback`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(message.payload),
             signal: AbortSignal.timeout(2500)
           });
-        } catch (_) {}
-        sendResponse({ ok: true });
+          sendResponse({ ok: Boolean(resp.ok) });
+        } catch (_) {
+          sendResponse({ ok: false });
+        }
       } else if (message.type === "CHECK_BACKEND") {
         try {
           const resp = await fetch(`${apiUrl}/api/health`, {

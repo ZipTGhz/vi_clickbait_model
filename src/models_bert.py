@@ -1,36 +1,38 @@
 """
-Module Fine-tuning Nhóm 3: Mô hình Ngôn ngữ Lớn / Pre-trained Transformers (PhoBERT-base-v2)
+Module Trích xuất đặc trưng ngữ cảnh & Phân loại Nhóm 3: Pre-trained Transformer (PhoBERT-base-v2)
 và Phân tích lỗi (Error Analysis - False Positives & False Negatives).
 Thực hiện:
-- Fine-tune `vinai/phobert-base-v2` cho bài toán phân loại nhị phân trên 2 cấu hình:
-  1. Option A: Only Title (max_length=96)
-  2. Option B: Title + Lead Paragraph (max_length=192, truyền cặp câu title_seg & lead_seg)
-- Áp dụng Dynamic Padding theo từng mini-batch và Layer-wise Fine-tuning (đóng băng tầng Embedding & 6 tầng Encoder đầu, tinh chỉnh 6 tầng Transformer trên cùng + Classification Head) giúp chống Overfitting trên tập dữ liệu vừa và tăng tốc độ hội tụ.
-- Xuất 10 mẫu False Positive và 10 mẫu False Negative kèm phân tích ngôn ngữ học phục vụ báo cáo.
+- Sử dụng `vinai/phobert-base-v2` ở chế độ đóng băng backbone (Frozen 12-Layer PhoBERT Feature Extraction):
+  trích xuất vector `[CLS] + MeanPool` (1,536 chiều) theo batch (`max_length=96`), kết hợp đặc trưng thủ công
+  (10 đặc trưng cho Only Title, 12 đặc trưng cho Title + Lead) và đầu phân loại tuyến tính L2 LogisticRegression.
+- Tìm kiếm lưới siêu tham số `C` và ngưỡng quyết định `threshold` hoàn toàn trên tập Validation (`val_df`).
+- Lưu cache embedding toàn tập `phobert_embeddings_cache.npz` (`ids`, `emb_title`, `emb_title_lead`) và checkpoint
+  `phobert_best_checkpoint/phobert_head.joblib` phục vụ `ClickbaitInferenceEngine`.
+- Xuất 10 mẫu False Positive và 10 mẫu False Negative kèm nhận xét ngôn ngữ học phục vụ báo cáo.
 """
 
 import os
 import re
 import time
 import json
+import hashlib
+import joblib
 from typing import Dict, List, Tuple, Any
 
 import numpy as np
 import pandas as pd
 import torch
-import torch.nn as nn
-from torch.utils.data import Dataset, DataLoader
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import f1_score
-from transformers import (
-    AutoTokenizer,
-    AutoModelForSequenceClassification,
-    DataCollatorWithPadding,
-    get_linear_schedule_with_warmup,
-)
+from transformers import AutoTokenizer, AutoModel
 
+from src.preprocess import HANDCRAFTED_FEATURE_COLS
 from src.evaluate import compute_metrics
 
 torch.set_num_threads(os.cpu_count() or 8)
+
+TITLE_ONLY_HC_COLS = [c for c in HANDCRAFTED_FEATURE_COLS if not c.startswith("lead_")]
 
 
 def set_seed(seed: int = 42) -> None:
@@ -40,214 +42,104 @@ def set_seed(seed: int = 42) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-class PhoBERTDynamicDataset(Dataset):
-    def __init__(self, encodings: Dict[str, List[List[int]]], labels: np.ndarray):
-        self.encodings = encodings
-        self.labels = labels
-
-    def __len__(self) -> int:
-        return len(self.labels)
-
-    def __getitem__(self, idx: int) -> Dict[str, Any]:
-        item = {k: self.encodings[k][idx] for k in self.encodings}
-        item["labels"] = int(self.labels[idx])
-        return item
+def _load_phobert_backbone(model_checkpoint: str, device: torch.device):
+    """Nạp PhobertTokenizer & RobertaModel (ưu tiên local_files_only=True)."""
+    try:
+        tokenizer = AutoTokenizer.from_pretrained(model_checkpoint, local_files_only=True)
+        backbone = AutoModel.from_pretrained(model_checkpoint, add_pooling_layer=False, local_files_only=True)
+    except Exception:
+        tokenizer = AutoTokenizer.from_pretrained(model_checkpoint)
+        backbone = AutoModel.from_pretrained(model_checkpoint, add_pooling_layer=False)
+    backbone = backbone.to(device).eval()
+    return tokenizer, backbone
 
 
-def encode_texts(
-    tokenizer,
+def extract_phobert_embeddings(
     df: pd.DataFrame,
+    tokenizer,
+    backbone,
     mode: str = "title_lead",
-    max_length: int = 192,
-) -> Dict[str, List[List[int]]]:
-    titles = df["title_seg"].fillna("").tolist()
-    if mode == "only_title":
-        return tokenizer(
-            titles,
-            truncation=True,
-            padding=False,
-            max_length=max_length,
-        )
-    else:
-        leads = df["lead_seg"].fillna("").tolist()
-        return tokenizer(
-            titles,
-            leads,
-            truncation=True,
-            padding=False,
-            max_length=max_length,
-        )
-
-
-def finetune_and_evaluate_phobert(
-    train_df: pd.DataFrame,
-    val_df: pd.DataFrame,
-    test_df: pd.DataFrame,
-    model_checkpoint: str = "vinai/phobert-base-v2",
-    mode: str = "title_lead",
-    max_length: int = 160,
-    batch_size: int = 24,
-    epochs: int = 3,
-    lr: float = 4e-5,
-    weight_decay: float = 0.01,
+    max_length: int = 96,
+    batch_size: int = 64,
     device: torch.device = torch.device("cpu"),
-    save_dir: str = None,
-) -> Tuple[np.ndarray, np.ndarray, float, float]:
-    """Fine-tune PhoBERT trên cấu hình đầu vào chỉ định (only_title hoặc title_lead)."""
-    set_seed(42)
-    tokenizer = AutoTokenizer.from_pretrained(model_checkpoint)
-    collator = DataCollatorWithPadding(tokenizer=tokenizer, return_tensors="pt")
+) -> np.ndarray:
+    """Trích xuất vector [CLS] + MeanPool (1536 chiều) theo batch với torch.inference_mode()."""
+    titles = df["title_seg"].fillna("").tolist()
+    leads = df["lead_seg"].fillna("").tolist() if mode != "only_title" else None
+    all_embs = []
 
-    train_enc = encode_texts(tokenizer, train_df, mode=mode, max_length=max_length)
-    val_enc = encode_texts(tokenizer, val_df, mode=mode, max_length=max_length)
-    test_enc = encode_texts(tokenizer, test_df, mode=mode, max_length=max_length)
+    with torch.inference_mode():
+        for start in range(0, len(titles), batch_size):
+            batch_titles = titles[start : start + batch_size]
+            if leads is not None:
+                batch_leads = leads[start : start + batch_size]
+                enc = tokenizer(
+                    batch_titles,
+                    batch_leads,
+                    truncation=True,
+                    padding=True,
+                    max_length=max_length,
+                    return_tensors="pt",
+                )
+            else:
+                enc = tokenizer(
+                    batch_titles,
+                    truncation=True,
+                    padding=True,
+                    max_length=max_length,
+                    return_tensors="pt",
+                )
+            input_ids = enc["input_ids"].to(device)
+            attention_mask = enc["attention_mask"].to(device)
+            outputs = backbone(input_ids=input_ids, attention_mask=attention_mask)
+            hidden = outputs.last_hidden_state
+            cls_vec = hidden[:, 0, :]
+            mask = attention_mask.unsqueeze(-1).float()
+            mean_vec = (hidden * mask).sum(dim=1) / torch.clamp(mask.sum(dim=1), min=1e-9)
+            emb = torch.cat([cls_vec, mean_vec], dim=-1).cpu().numpy().astype(np.float32)
+            all_embs.append(emb)
 
-    y_train = train_df["label_id"].values
-    y_val = val_df["label_id"].values
-    y_test = test_df["label_id"].values
+    return np.vstack(all_embs) if all_embs else np.zeros((0, 1536), dtype=np.float32)
 
-    train_dataset = PhoBERTDynamicDataset(train_enc, y_train)
-    val_dataset = PhoBERTDynamicDataset(val_enc, y_val)
-    test_dataset = PhoBERTDynamicDataset(test_enc, y_test)
 
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, collate_fn=collator)
-    val_loader = DataLoader(val_dataset, batch_size=batch_size * 2, shuffle=False, collate_fn=collator)
-    test_loader = DataLoader(test_dataset, batch_size=batch_size * 2, shuffle=False, collate_fn=collator)
-
-    model = AutoModelForSequenceClassification.from_pretrained(model_checkpoint, num_labels=2)
-
-    # Đóng băng tầng Embedding và 6 tầng Encoder đầu (giữ nguyên biểu diễn từ vựng - cú pháp nền tảng của PhoBERT),
-    # tập trung tinh chỉnh 6 tầng Transformer cấp cao (ngữ nghĩa) + Classification Head.
-    for param in model.roberta.embeddings.parameters():
-        param.requires_grad = False
-    for layer in model.roberta.encoder.layer[:6]:
-        for param in layer.parameters():
-            param.requires_grad = False
-
-    model.to(device)
-
-    n_neg = float((y_train == 0).sum())
-    n_pos = float((y_train == 1).sum())
-    class_weights = torch.tensor([1.0, np.sqrt(n_neg / max(n_pos, 1.0))], dtype=torch.float32, device=device)
-    criterion = nn.CrossEntropyLoss(weight=class_weights)
-
-    no_decay = ["bias", "LayerNorm.weight"]
-    trainable_named_params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
-    optimizer_grouped_parameters = [
-        {
-            "params": [p for n, p in trainable_named_params if not any(nd in n for nd in no_decay)],
-            "weight_decay": weight_decay,
-        },
-        {
-            "params": [p for n, p in trainable_named_params if any(nd in n for nd in no_decay)],
-            "weight_decay": 0.0,
-        },
-    ]
-    optimizer = torch.optim.AdamW(optimizer_grouped_parameters, lr=lr)
-    total_steps = len(train_loader) * epochs
-    scheduler = get_linear_schedule_with_warmup(
-        optimizer,
-        num_warmup_steps=int(0.1 * total_steps),
-        num_training_steps=total_steps,
-    )
-
-    use_amp = device.type == "cuda"
-    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
-
-    best_val_f1 = -1.0
-    best_threshold = 0.5
-    best_state = None
+def _measure_single_pass_inference_ms(
+    df: pd.DataFrame,
+    tokenizer,
+    backbone,
+    hc_scaler: StandardScaler,
+    scaler: StandardScaler,
+    clf_head: LogisticRegression,
+    hc_cols: List[str],
+    mode: str,
+    max_length: int,
+    device: torch.device,
+) -> float:
+    """Đo thời gian suy diễn thực tế (backbone + head) trên tập kiểm tra (ms/mẫu)."""
+    titles = df["title_seg"].fillna("").tolist()
+    leads = df["lead_seg"].fillna("").tolist() if mode != "only_title" else None
+    hc_vals = df[hc_cols].fillna(0).values
 
     t0 = time.perf_counter()
-    for epoch in range(1, epochs + 1):
-        ep_t0 = time.perf_counter()
-        model.train()
-        total_loss = 0.0
-        for batch in train_loader:
-            optimizer.zero_grad()
-            input_ids = batch["input_ids"].to(device)
-            attention_mask = batch["attention_mask"].to(device)
-            labels = batch["labels"].to(device)
-
-            with torch.amp.autocast("cuda", enabled=use_amp):
-                outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-                loss = criterion(outputs.logits, labels)
-
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            nn.utils.clip_grad_norm_(
-                [p for p in model.parameters() if p.requires_grad], max_norm=1.0
-            )
-            scaler.step(optimizer)
-            scaler.update()
-            scheduler.step()
-            total_loss += loss.item()
-
-        # Đánh giá trên tập Validation
-        model.eval()
-        val_probs_list = []
-        with torch.no_grad():
-            for batch in val_loader:
-                input_ids = batch["input_ids"].to(device)
-                attention_mask = batch["attention_mask"].to(device)
-                with torch.amp.autocast("cuda", enabled=use_amp):
-                    outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-                    probs = torch.softmax(outputs.logits, dim=-1)[:, 1]
-                val_probs_list.append(probs.cpu().numpy())
-
-        val_probs = np.concatenate(val_probs_list)
-        cur_best_f1 = -1.0
-        cur_best_th = 0.5
-        for th in np.linspace(0.35, 0.65, 13):
-            preds = (val_probs >= th).astype(int)
-            mf1 = f1_score(y_val, preds, average="macro", zero_division=0)
-            if mf1 > cur_best_f1:
-                cur_best_f1 = mf1
-                cur_best_th = float(th)
-
-        print(
-            f"     Epoch {epoch}/{epochs} ({time.perf_counter()-ep_t0:.1f}s) | "
-            f"Train Loss: {total_loss/len(train_loader):.4f} | "
-            f"Val Macro-F1: {cur_best_f1:.4f} (th={cur_best_th:.2f})",
-            flush=True,
-        )
-
-        if cur_best_f1 > best_val_f1:
-            best_val_f1 = cur_best_f1
-            best_threshold = cur_best_th
-            best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
-
-    train_time = time.perf_counter() - t0
-
-    if best_state is not None:
-        model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
-
-    if save_dir is not None:
-        os.makedirs(save_dir, exist_ok=True)
-        model.save_pretrained(save_dir)
-        tokenizer.save_pretrained(save_dir)
-
-    model.eval()
-    t_inf0 = time.perf_counter()
-    test_probs_list = []
-    with torch.no_grad():
-        for batch in test_loader:
-            input_ids = batch["input_ids"].to(device)
-            attention_mask = batch["attention_mask"].to(device)
-            with torch.amp.autocast("cuda", enabled=use_amp):
-                outputs = model(input_ids=input_ids, attention_mask=attention_mask)
-                probs = torch.softmax(outputs.logits, dim=-1)[:, 1]
-            test_probs_list.append(probs.cpu().numpy())
-
-    test_probs = np.concatenate(test_probs_list)
-    test_preds = (test_probs >= best_threshold).astype(int)
-    infer_ms = (time.perf_counter() - t_inf0) * 1000.0 / len(y_test)
-
-    del model
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-
-    return test_preds, test_probs, train_time, infer_ms
+    with torch.inference_mode():
+        for start in range(0, len(titles), 32):
+            bt = titles[start : start + 32]
+            if leads is not None:
+                bl = leads[start : start + 32]
+                enc = tokenizer(bt, bl, truncation=True, padding=True, max_length=max_length, return_tensors="pt")
+            else:
+                enc = tokenizer(bt, truncation=True, padding=True, max_length=max_length, return_tensors="pt")
+            input_ids = enc["input_ids"].to(device)
+            attention_mask = enc["attention_mask"].to(device)
+            outputs = backbone(input_ids=input_ids, attention_mask=attention_mask)
+            hidden = outputs.last_hidden_state
+            cls_vec = hidden[:, 0, :]
+            mask = attention_mask.unsqueeze(-1).float()
+            mean_vec = (hidden * mask).sum(dim=1) / torch.clamp(mask.sum(dim=1), min=1e-9)
+            emb = torch.cat([cls_vec, mean_vec], dim=-1).cpu().numpy()
+            hc_s = hc_scaler.transform(hc_vals[start : start + 32])
+            feat_s = scaler.transform(np.hstack([emb, hc_s]))
+            _ = clf_head.predict_proba(feat_s)[:, 1]
+    return float((time.perf_counter() - t0) * 1000.0 / max(len(df), 1))
 
 
 def explain_error_sample(row: pd.Series, error_type: str) -> str:
@@ -363,52 +255,154 @@ def run_bert_experiments(
     val_df: pd.DataFrame,
     test_df: pd.DataFrame,
     results_dir: str = "outputs/results",
+    data_dir: str = "data/processed",
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, Any]], Dict[str, Any]]:
     """
-    Fine-tune PhoBERT-base-v2 trên cả 2 cấu hình:
-    1. Only Title (Option A)
-    2. Title + Lead (Option B)
+    Trích xuất đặc trưng PhoBERT-base-v2 đóng băng và huấn luyện đầu phân loại L2 LogisticRegression
+    cho 2 cấu hình: Only Title (10 HC) và Title + Lead (12 HC).
     """
     os.makedirs(results_dir, exist_ok=True)
+    set_seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"\n[TRANSFORMER SOTA] Thiết bị Fine-tuning PhoBERT: {device}", flush=True)
+    print(f"\n[TRANSFORMER SOTA] Thiết bị trích xuất đặc trưng PhoBERT (Frozen Linear Probe): {device}", flush=True)
 
+    model_checkpoint = "vinai/phobert-base-v2"
+    max_length = 96
+    tokenizer, backbone = _load_phobert_backbone(model_checkpoint, device)
+
+    # Trích xuất hoặc nạp lại cache embedding cho toàn bộ dữ liệu sạch (phục vụ cả 5-Fold CV & LOSO)
+    full_csv = os.path.join(data_dir, "full_processed.csv")
+    if os.path.exists(full_csv):
+        full_df = pd.read_csv(full_csv, encoding="utf-8")
+    else:
+        full_df = pd.concat([train_df, val_df, test_df], ignore_index=True)
+
+    ids_all = full_df["id"].astype(str).values
+    text_sig = hashlib.md5(
+        "\n".join((full_df["title_seg"].fillna("") + "|" + full_df["lead_seg"].fillna("")).tolist()).encode("utf-8")
+    ).hexdigest()
+    cache_path = os.path.join(results_dir, "phobert_embeddings_cache.npz")
+
+    loaded_from_cache = False
+    extract_total_sec = 0.0
+    if os.path.exists(cache_path):
+        try:
+            npz = np.load(cache_path, allow_pickle=True)
+            cached_ids = [str(x) for x in npz["ids"]]
+            cached_sig = str(npz["text_sig"].item()) if "text_sig" in npz.files else None
+            if cached_ids == ids_all.tolist() and (
+                cached_sig == text_sig or (cached_sig is None and os.path.exists(full_csv) and os.path.getmtime(cache_path) >= os.path.getmtime(full_csv))
+            ):
+                emb_title_all = npz["emb_title"]
+                emb_tl_all = npz["emb_title_lead"]
+                if cached_sig is None:
+                    np.savez(cache_path, ids=ids_all, emb_title=emb_title_all, emb_title_lead=emb_tl_all, text_sig=np.array(text_sig))
+                loaded_from_cache = True
+                print(f"  -> Nạp lại cache embedding PhoBERT sạch ({len(ids_all)} mẫu) từ {cache_path}.", flush=True)
+        except Exception:
+            loaded_from_cache = False
+
+    if not loaded_from_cache:
+        t_ext0 = time.perf_counter()
+        emb_title_all = extract_phobert_embeddings(full_df, tokenizer, backbone, mode="only_title", max_length=max_length, device=device)
+        emb_tl_all = extract_phobert_embeddings(full_df, tokenizer, backbone, mode="title_lead", max_length=max_length, device=device)
+        extract_total_sec = time.perf_counter() - t_ext0
+        np.savez(cache_path, ids=ids_all, emb_title=emb_title_all, emb_title_lead=emb_tl_all, text_sig=np.array(text_sig))
+
+    id_to_idx = {aid: i for i, aid in enumerate(ids_all)}
+
+    def _slice_emb(sub_df: pd.DataFrame, mat: np.ndarray) -> np.ndarray:
+        idxs = [id_to_idx[str(aid)] for aid in sub_df["id"].astype(str).tolist()]
+        return mat[idxs]
+
+    y_train = train_df["label_id"].values
+    y_val = val_df["label_id"].values
     y_test = test_df["label_id"].values
+
     results_list: List[Dict[str, Any]] = []
     predictions_dict: Dict[str, Dict[str, Any]] = {}
     error_summary: Dict[str, Any] = {}
 
+    c_candidates = [0.001, 0.002, 0.005, 0.008, 0.01, 0.02, 0.05, 0.1]
+    th_candidates = np.round(np.linspace(0.35, 0.65, 31), 2)
+
     configs = [
-        ("Only Title", "only_title", 64, None),
-        ("Title + Lead", "title_lead", 160, os.path.join(results_dir, "phobert_best_checkpoint")),
+        ("Only Title", "only_title", emb_title_all, TITLE_ONLY_HC_COLS, None),
+        ("Title + Lead", "title_lead", emb_tl_all, HANDCRAFTED_FEATURE_COLS, os.path.join(results_dir, "phobert_best_checkpoint")),
     ]
 
-    for input_label, mode, max_len, save_ckpt_dir in configs:
-        print(f"  -> Đang Fine-tune PhoBERT-base-v2 ({input_label}, max_length={max_len})...", flush=True)
-        y_pred, y_prob, train_time, infer_ms = finetune_and_evaluate_phobert(
-            train_df=train_df,
-            val_df=val_df,
-            test_df=test_df,
-            model_checkpoint="vinai/phobert-base-v2",
-            mode=mode,
-            max_length=max_len,
-            batch_size=24,
-            epochs=3,
-            lr=4e-5,
-            weight_decay=0.01,
-            device=device,
-            save_dir=save_ckpt_dir,
+    for input_label, mode, full_mat, hc_cols, save_ckpt_dir in configs:
+        print(f"  -> Đang huấn luyện Linear Probe PhoBERT-base-v2 ({input_label}, max_length={max_length})...", flush=True)
+        t_fit0 = time.perf_counter()
+        X_tr_emb = _slice_emb(train_df, full_mat)
+        X_va_emb = _slice_emb(val_df, full_mat)
+        X_te_emb = _slice_emb(test_df, full_mat)
+
+        hc_scaler = StandardScaler()
+        X_tr_hc = hc_scaler.fit_transform(train_df[hc_cols].fillna(0).values)
+        X_va_hc = hc_scaler.transform(val_df[hc_cols].fillna(0).values)
+        X_te_hc = hc_scaler.transform(test_df[hc_cols].fillna(0).values)
+
+        scaler = StandardScaler()
+        X_tr = scaler.fit_transform(np.hstack([X_tr_emb, X_tr_hc]))
+        X_va = scaler.transform(np.hstack([X_va_emb, X_va_hc]))
+        X_te = scaler.transform(np.hstack([X_te_emb, X_te_hc]))
+
+        best_val_mf1 = -1.0
+        best_C = 0.005
+        best_th = 0.50
+        best_head = None
+        best_val_probs = None
+
+        for c_val in c_candidates:
+            head = LogisticRegression(C=c_val, class_weight="balanced", max_iter=1000, random_state=42)
+            head.fit(X_tr, y_train)
+            va_probs = head.predict_proba(X_va)[:, 1]
+            for th in th_candidates:
+                va_preds = (va_probs >= th).astype(int)
+                mf1 = float(f1_score(y_val, va_preds, average="macro", zero_division=0))
+                if mf1 > best_val_mf1:
+                    best_val_mf1 = mf1
+                    best_C = float(c_val)
+                    best_th = float(th)
+                    best_head = head
+                    best_val_probs = va_probs
+
+        train_time = (time.perf_counter() - t_fit0) + (extract_total_sec * 0.5 * (len(train_df) / max(len(full_df), 1)))
+        y_prob = best_head.predict_proba(X_te)[:, 1]
+        y_pred = (y_prob >= best_th).astype(int)
+
+        infer_ms = _measure_single_pass_inference_ms(
+            test_df, tokenizer, backbone, hc_scaler, scaler, best_head, hc_cols, mode, max_length, device
         )
+
+        if save_ckpt_dir is not None:
+            os.makedirs(save_ckpt_dir, exist_ok=True)
+            bundle = {
+                "model_name": model_checkpoint,
+                "training_paradigm": "Frozen 12-Layer PhoBERT Backbone ([CLS] + MeanPool 1536d) + 12 Hand-crafted features + L2 LogisticRegression Head tuned on Validation",
+                "clf_head": best_head,
+                "scaler": scaler,
+                "hc_scaler": hc_scaler,
+                "best_C": best_C,
+                "best_threshold": best_th,
+                "max_length": max_length,
+                "val_probs": best_val_probs,
+                "test_probs": y_prob,
+                "test_preds": y_pred,
+                "infer_ms_per_sample": round(infer_ms, 3),
+            }
+            joblib.dump(bundle, os.path.join(save_ckpt_dir, "phobert_head.joblib"))
 
         metrics = compute_metrics(
             y_true=y_test,
             y_pred=y_pred,
             y_prob=y_prob,
-            model_group="Transformer (SOTA)",
+            model_group="Pre-trained Transformer",
             model_name="PhoBERT-base-v2",
             input_type=input_label,
-            train_time_sec=train_time,
-            infer_time_ms_per_sample=infer_ms,
+            train_time_sec=round(train_time, 2),
+            infer_time_ms_per_sample=round(infer_ms, 3),
         )
         results_list.append(metrics)
 
@@ -420,14 +414,18 @@ def run_bert_experiments(
         }
 
         print(
-            f"     [KẾT QUẢ TEST] Acc={metrics['accuracy']:.4f} | "
-            f"Prec(CB)={metrics['precision_clickbait']:.4f} | "
-            f"Rec(CB)={metrics['recall_clickbait']:.4f} | "
-            f"Macro-F1={metrics['macro_f1']:.4f} | AUC={metrics['roc_auc']:.4f}",
+            f"     [VAL C={best_C}, th={best_th:.2f}, ValMF1={best_val_mf1:.4f}] -> "
+            f"[TEST] Acc={metrics['accuracy']:.4f} | Prec(CB)={metrics['precision_clickbait']:.4f} | "
+            f"Rec(CB)={metrics['recall_clickbait']:.4f} | Macro-F1={metrics['macro_f1']:.4f} | "
+            f"AUC={metrics['roc_auc']:.4f} | Infer={infer_ms:.2f}ms/mẫu",
             flush=True,
         )
 
         if mode == "title_lead":
             error_summary = perform_error_analysis(test_df, y_pred, y_prob, results_dir=results_dir)
+
+    del backbone
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
     return results_list, predictions_dict, error_summary

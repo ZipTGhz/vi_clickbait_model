@@ -1,19 +1,19 @@
 {
   "total_test_samples": 506,
-  "total_errors": 98,
-  "total_false_positives": 51,
-  "total_false_negatives": 47,
+  "total_errors": 77,
+  "total_false_positives": 28,
+  "total_false_negatives": 49,
   "false_positives_top10": [
     {
-      "id": "article_1961",
-      "source": "VnExpress",
-      "category": "Other",
-      "title_clean": "Ngọc Khuê: 'Chồng giúp tôi mở lòng sau một lần đổ vỡ'",
-      "lead_clean": "Ca sĩ Ngọc Khuê nói DJ Huy Ngô luôn lắng nghe và thấu hiểu, khiến chị tin vào hôn nhân dù đã \"một lần đò\".",
+      "id": "article_3363",
+      "source": "Tuổi Trẻ",
+      "category": "Sức khỏe & Đời sống",
+      "title_clean": "Tăng cân, mặt tròn như mặt trăng, da mỏng đi, có thể bạn đã mắc hội chứng Cushing",
+      "lead_clean": "Do thấy tăng cân, da biến đổi khác thường, người phụ nữ 53 tuổi đi khám thì phát hiện mắc hội chứng Cushing.",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.9705,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do chứa cụm từ trích dẫn trực tiếp tạo cảm giác kịch tính."
+      "prob_clickbait": 0.9029,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do nội dung thuộc chủ đề 'Sức khỏe & Đời sống' có tình tiết vụ việc kịch tính dù cách đưa tin chính thống."
     },
     {
       "id": "article_1585",
@@ -23,63 +23,52 @@
       "lead_clean": "Kinh nghiệm tạo nên sự khác biệt khi trung vệ của Real Madrid và tiền đạo của Pachuca.",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.952,
+      "prob_clickbait": 0.9006,
       "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do chứa cụm từ trích dẫn trực tiếp tạo cảm giác kịch tính."
     },
     {
-      "id": "article_1400",
-      "source": "VnExpress",
+      "id": "article_3278",
+      "source": "Báo Mới",
       "category": "Other",
-      "title_clean": "Nên ăn và tránh gì trước khi chạy bộ?",
-      "lead_clean": "Người chạy bộ nên ăn trước khi chạy ít nhất 30 phút, chọn thực phẩm dễ tiêu hóa, cung cấp đủ carbohydrate, protein, chất béo lành mạnh.",
+      "title_clean": "Tài chính trong tình yêu: Chuyện khó nói nhưng rất cần nói",
+      "lead_clean": "Khi nói về tình yêu, người ta thường nghĩ đến cảm xúc, sự quan tâm, sự thấu hiểu, chứ ít ai nghĩ đến... tiền bạc. Và vì vậy, chủ đề tài chính trong tình yêu luôn được xem là một đi",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.9367,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do tiêu đề dùng câu hỏi tu từ/dấu cảm thán."
+      "prob_clickbait": 0.8981,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do nội dung thuộc chủ đề 'Other' có tình tiết vụ việc kịch tính dù cách đưa tin chính thống."
     },
     {
-      "id": "article_1422",
+      "id": "article_1961",
       "source": "VnExpress",
       "category": "Other",
-      "title_clean": "8 thói quen âm thầm hủy họai thận",
-      "lead_clean": "Uống ít nước, nhịn tiểu, lạm dụng thuốc giảm đau, ăn mặn, thay nước lọc bằng cà phê hay nước ngọt, ngủ không đủ, tập luyện quá sức, hút thuốc, uống rượu bia là những thói quen âm t",
+      "title_clean": "Ngọc Khuê: 'Chồng giúp tôi mở lòng sau một lần đổ vỡ'",
+      "lead_clean": "Ca sĩ Ngọc Khuê nói DJ Huy Ngô luôn lắng nghe và thấu hiểu, khiến chị tin vào hôn nhân dù đã \"một lần đò\".",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.9289,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do sử dụng con số gây ấn tượng mạnh."
+      "prob_clickbait": 0.8907,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do chứa cụm từ trích dẫn trực tiếp tạo cảm giác kịch tính."
     },
     {
-      "id": "article_3363",
-      "source": "Tuổi Trẻ",
+      "id": "article_1837",
+      "source": "VietNamNet",
       "category": "Sức khỏe & Đời sống",
-      "title_clean": "Tăng cân, mặt tròn như mặt trăng, da mỏng đi, có thể bạn đã mắc hội chứng Cushing",
-      "lead_clean": "Do thấy tăng cân, da biến đổi khác thường, người phụ nữ 53 tuổi đi khám thì phát hiện mắc hội chứng Cushing.",
+      "title_clean": "Nghỉ việc lương cao để ở nhà chăm con, 'bố bỉm sữa' bị viêm khớp, trầm cảm",
+      "lead_clean": "TRUNG QUỐC - Người đàn ông nghỉ việc lương cao để làm bố toàn thời gian nhưng cuối cùng bị tổn thương cả thể chất lẫn tinh thần, viêm khớp, trầm cảm và ly hôn.",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.9257,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do nội dung thuộc chủ đề 'Sức khỏe & Đời sống' có tình tiết vụ việc kịch tính dù cách đưa tin chính thống."
-    },
-    {
-      "id": "article_0376",
-      "source": "Thanh Niên",
-      "category": "Tin tức tổng hợp",
-      "title_clean": "Bán hàng online phải nộp những lọai thuế gì?",
-      "lead_clean": "Người bán hàng online (không đăng ký hộ kinh doanh) vẫn phải đóng thuế như thuế thu nhập cá nhân, thuế giá trị gia tăng và lệ phí môn bài.",
-      "true_label": "non-clickbait",
-      "pred_label": "clickbait",
-      "prob_clickbait": 0.9199,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do tiêu đề dùng câu hỏi tu từ/dấu cảm thán."
-    },
-    {
-      "id": "article_0618",
-      "source": "Tuổi Trẻ",
-      "category": "Chính trị & An ninh",
-      "title_clean": "Tòa án cấp thành phố xử xong vẫn 'đứng hình' vì cái tờ trình của ủy ban phường",
-      "lead_clean": "Sau hàng chục năm theo đuổi vụ kiện tranh chấp hợp đồng chuyển nhượng quyền sử dụng đất và được tòa án tuyên thắng kiện, khi gia đình bà Lợi đi làm sổ đỏ thì bị từ chối vì hàng xóm",
-      "true_label": "non-clickbait",
-      "pred_label": "clickbait",
-      "prob_clickbait": 0.9063,
+      "prob_clickbait": 0.852,
       "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do chứa cụm từ trích dẫn trực tiếp tạo cảm giác kịch tính."
+    },
+    {
+      "id": "article_3423",
+      "source": "VietNamNet",
+      "category": "Du lịch & Ẩm thực",
+      "title_clean": "Vườn vải ở Hải Dương được ví như rừng nguyên sinh thu nhỏ, hút khách tham quan",
+      "lead_clean": "Những cây vải cổ thụ ở \"thủ phủ\" Thanh Hà (Hải Dương) có tán cao, rộng, thân nhiều nhánh, phủ đầy rêu xanh khiến du khách trầm trồ, ví von như \"rừng nguyên sinh thu nhỏ\" ở Tà Xùa.",
+      "true_label": "non-clickbait",
+      "pred_label": "clickbait",
+      "prob_clickbait": 0.8498,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do nội dung thuộc chủ đề 'Du lịch & Ẩm thực' có tình tiết vụ việc kịch tính dù cách đưa tin chính thống."
     },
     {
       "id": "article_1424",
@@ -89,30 +78,41 @@
       "lead_clean": "Một số người mang đột biến gen đặc biệt có thể ngủ rất ít mà vẫn khỏe mạnh, mở ra góc nhìn mới về cơ chế sinh học giấc ngủ con người.",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.902,
+      "prob_clickbait": 0.8293,
       "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do nội dung thuộc chủ đề 'Other' có tình tiết vụ việc kịch tính dù cách đưa tin chính thống."
     },
     {
-      "id": "article_0751",
-      "source": "24h",
-      "category": "Chính trị & An ninh",
-      "title_clean": "Nghi án chồng sát hại vợ trong khách sạn rồi bỏ trốn",
-      "lead_clean": "Thấy người đàn ông bỏ đi vội vã, nhân viên khách sạn sinh nghi lên phòng kiểm tra thì phát hiện người phụ nữ tử vong trong phòng...",
+      "id": "article_1479",
+      "source": "Thanh Niên",
+      "category": "Sức khỏe & Đời sống",
+      "title_clean": "Béo phì có phải là bệnh?",
+      "lead_clean": "Nhiều người nghĩ rằng béo phì là do ăn uống, không phải là bệnh. Nhưng theo bác sĩ, béo phì là bệnh mạn tính và là 'tiền đề' của một số căn bệnh khác.",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.8786,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do nội dung thuộc chủ đề 'Chính trị & An ninh' có tình tiết vụ việc kịch tính dù cách đưa tin chính thống."
+      "prob_clickbait": 0.8249,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do tiêu đề dùng câu hỏi tu từ/dấu cảm thán."
     },
     {
-      "id": "article_1247",
-      "source": "VietNamNet",
-      "category": "Giáo dục & Học đường",
-      "title_clean": "Đừng coi 'xếp mức lương cao nhất' cho nhà giáo là một ân huệ",
-      "lead_clean": "Theo tiến sĩ Hòang Ngọc Vinh, việc xếp \"mức lương cao nhất\" cho nhà giáo không nên được xem là đặc quyền, mà phải là sự trả công đúng với những giá trị thực chất mà người thầy mang",
+      "id": "article_0161",
+      "source": "SaoStar",
+      "category": "Giải trí & Showbiz",
+      "title_clean": "Nữ người mẫu được cầu hôn sau 5 năm yêu bạn trai mắc ung thư",
+      "lead_clean": "Nữ người mẫu và bạn trai có thời gian dài gắn bó trước khi quyết định về chung nhà.",
       "true_label": "non-clickbait",
       "pred_label": "clickbait",
-      "prob_clickbait": 0.8706,
-      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do chứa cụm từ trích dẫn trực tiếp tạo cảm giác kịch tính."
+      "prob_clickbait": 0.8185,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do sử dụng con số gây ấn tượng mạnh."
+    },
+    {
+      "id": "article_1422",
+      "source": "VnExpress",
+      "category": "Other",
+      "title_clean": "8 thói quen âm thầm hủy hoại thận",
+      "lead_clean": "Uống ít nước, nhịn tiểu, lạm dụng thuốc giảm đau, ăn mặn, thay nước lọc bằng cà phê hay nước ngọt, ngủ không đủ, tập luyện quá sức, hút thuốc, uống rượu bia là những thói quen âm t",
+      "true_label": "non-clickbait",
+      "pred_label": "clickbait",
+      "prob_clickbait": 0.8103,
+      "linguistic_comment": "False Positive (Nhầm Non-Clickbait thành Clickbait) do sử dụng con số gây ấn tượng mạnh."
     }
   ],
   "false_negatives_top10": [
@@ -121,22 +121,22 @@
       "source": "Tuổi Trẻ",
       "category": "Kinh doanh & Kinh tế",
       "title_clean": "Lý do Công ty Ăn Cùng Bà Tuyết giải thể",
-      "lead_clean": "Công ty cổ phần thương mại dịch vụ Ăn Cùng Bà Tuyết vừa chính thức hòan tất thủ tục giải thể. Còn hộ kinh doanh cá thể do ông Nguyễn Minh Trường - con trai bà Tuyết - trực tiếp điề",
+      "lead_clean": "Công ty cổ phần thương mại dịch vụ Ăn Cùng Bà Tuyết vừa chính thức hoàn tất thủ tục giải thể. Còn hộ kinh doanh cá thể do ông Nguyễn Minh Trường - con trai bà Tuyết - trực tiếp điề",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.021,
+      "prob_clickbait": 0.0568,
       "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
     },
     {
-      "id": "article_0307",
-      "source": "VnExpress",
+      "id": "article_0505",
+      "source": "Báo Mới",
       "category": "Quốc tế",
-      "title_clean": "Khỏanh khắc ông Trump tuyên bố xóa sổ cơ sở hạt nhân Iran",
-      "lead_clean": "Tổng thống Trump phát biểu từ Nhà Trắng, tuyên bố Mỹ đã xóa sổ các cơ sở hạt nhân chủ chốt của Iran trong đòn không kích quy mô lớn.",
+      "title_clean": "Úc ủng hộ Mỹ tấn công Iran, nhưng vẫn kêu gọi hòa bình: Nghịch lý ngoại giao?",
+      "lead_clean": "Hôm thứ Hai 23/6, Thủ tướng Úc Anthony Albanese cho biết Canberra ủng hộ cuộc tấn công của Hoa Kỳ vào Iran, và kêu gọi giảm leo thang và quay lại con đường ngoại giao.",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.023,
-      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
+      "prob_clickbait": 0.0832,
+      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
     },
     {
       "id": "article_0308",
@@ -146,19 +146,30 @@
       "lead_clean": "Ông Trump ra lệnh tập kích ba cơ sở hạt nhân Iran do các đòn tập kích của Israel dường như không gây thiệt hại đủ nặng, cũng như nhằm ép Tehran đàm phán.",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0233,
+      "prob_clickbait": 0.0881,
       "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
     },
     {
-      "id": "article_0505",
-      "source": "Báo Mới",
+      "id": "article_0645",
+      "source": "Thanh Niên",
       "category": "Quốc tế",
-      "title_clean": "Úc ủng hộ Mỹ tấn công Iran, nhưng vẫn kêu gọi hòa bình: Nghịch lý ngọai giao?",
-      "lead_clean": "Hôm thứ Hai 23/6, Thủ tướng Úc Anthony Albanese cho biết Canberra ủng hộ cuộc tấn công của Hoa Kỳ vào Iran, và kêu gọi giảm leo thang và quay lại con đường ngọai giao.",
+      "title_clean": "Iran giáng cơn thịnh nộ, Israel thiệt hại nặng",
+      "lead_clean": "Ít nhất 86 người bị thương và nhiều khu vực bị phá hủy quy mô lớn ở Israel sau khi Iran dội hàng loạt tên lửa vào Israel ngày 22.6.",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0246,
-      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
+      "prob_clickbait": 0.1142,
+      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
+    },
+    {
+      "id": "article_0307",
+      "source": "VnExpress",
+      "category": "Quốc tế",
+      "title_clean": "Khoảnh khắc ông Trump tuyên bố xóa sổ cơ sở hạt nhân Iran",
+      "lead_clean": "Tổng thống Trump phát biểu từ Nhà Trắng, tuyên bố Mỹ đã xóa sổ các cơ sở hạt nhân chủ chốt của Iran trong đòn không kích quy mô lớn.",
+      "true_label": "clickbait",
+      "pred_label": "non-clickbait",
+      "prob_clickbait": 0.1463,
+      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
     },
     {
       "id": "article_3008",
@@ -168,51 +179,18 @@
       "lead_clean": "Bảo tàng Đà Nẵng đang trưng bày hàng trăm mẫu vật trong Triển lãm 'Đa dạng sắc màu côn trùng Việt Nam'",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0253,
+      "prob_clickbait": 0.1475,
       "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
     },
     {
-      "id": "article_0679",
+      "id": "article_1251",
       "source": "VietNamNet",
-      "category": "Kinh doanh & Kinh tế",
-      "title_clean": "Lộ diện nhóm nhà đầu tư nước ngòai muốn tái cơ cấu SCB, bà Trương Mỹ Lan có động thái mới",
-      "lead_clean": "Thông qua sự hợp tác cùng các đối tác trong và ngòai nước, nhóm nhà đầu tư của Tập đòan Vạn Thịnh Phát đã đề xuất phương án tỷ USD nhằm tái cơ cấu ngân hàng SCB.",
+      "category": "Giáo dục & Học đường",
+      "title_clean": "10 đại học hàng đầu thế giới, trường đứng số 1 giữ vững ngôi vị suốt 14 năm",
+      "lead_clean": "MỸ - Bảng xếp hạng QS World University Rankings 2026 vừa công bố danh sách hơn 1.500 trường đại học hàng đầu, đại diện cho hơn 100 quốc gia và vùng lãnh thổ.",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0423,
-      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
-    },
-    {
-      "id": "article_0645",
-      "source": "Thanh Niên",
-      "category": "Quốc tế",
-      "title_clean": "Iran giáng cơn thịnh nộ, Israel thiệt hại nặng",
-      "lead_clean": "Ít nhất 86 người bị thương và nhiều khu vực bị phá hủy quy mô lớn ở Israel sau khi Iran dội hàng lọat tên lửa vào Israel ngày 22.6.",
-      "true_label": "clickbait",
-      "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0482,
-      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
-    },
-    {
-      "id": "article_3567",
-      "source": "24h",
-      "category": "Xe & Vận tải",
-      "title_clean": "Ford Territory - Khám phá \"lãnh thổ\" riêng trong thế giới crossover",
-      "lead_clean": "Ford Territory - mẫu crossover hạng C đình đám tại Việt Nam, với thiết kế hiện đại và công nghệ an tòan vượt trội.",
-      "true_label": "clickbait",
-      "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0497,
-      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
-    },
-    {
-      "id": "article_3649",
-      "source": "24h",
-      "category": "Giải trí & Showbiz",
-      "title_clean": "Gà 'leo' mái nhà, heo được người dân hối hả 'bế' đi chạy lũ",
-      "lead_clean": "Cơn mưa lớn ngày 21/6, gây ngập lụt nhiều nơi ở các xã Bá Xuyên, Bách Quang, Bình Sơn, Cải Đan, Châu Sơn, Lương Ơn, Mỏ Chè, Phố Cò, Tân Quang, Thắng Lợi (TP Sông Công, Thái Nguyên)",
-      "true_label": "clickbait",
-      "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0638,
+      "prob_clickbait": 0.1582,
       "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
     },
     {
@@ -223,7 +201,29 @@
       "lead_clean": "Tổng thống Mỹ Donald Trump hôm 20/6 nói đề nghị Israel tạm dừng chiến dịch quân sự nhằm vào Iran lúc này là điều \"rất khó\".",
       "true_label": "clickbait",
       "pred_label": "non-clickbait",
-      "prob_clickbait": 0.0692,
+      "prob_clickbait": 0.1618,
+      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
+    },
+    {
+      "id": "article_3567",
+      "source": "24h",
+      "category": "Xe & Vận tải",
+      "title_clean": "Ford Territory - Khám phá \"lãnh thổ\" riêng trong thế giới crossover",
+      "lead_clean": "Ford Territory - mẫu crossover hạng C đình đám tại Việt Nam, với thiết kế hiện đại và công nghệ an toàn vượt trội.",
+      "true_label": "clickbait",
+      "pred_label": "non-clickbait",
+      "prob_clickbait": 0.1647,
+      "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap), cấu trúc tiêu đề ngắn gọn giống tin tức thông thường."
+    },
+    {
+      "id": "article_3649",
+      "source": "24h",
+      "category": "Giải trí & Showbiz",
+      "title_clean": "Gà 'leo' mái nhà, heo được người dân hối hả 'bế' đi chạy lũ",
+      "lead_clean": "Cơn mưa lớn ngày 21/6, gây ngập lụt nhiều nơi ở các xã Bá Xuyên, Bách Quang, Bình Sơn, Cải Đan, Châu Sơn, Lương Ơn, Mỏ Chè, Phố Cò, Tân Quang, Thắng Lợi (TP Sông Công, Thái Nguyên)",
+      "true_label": "clickbait",
+      "pred_label": "non-clickbait",
+      "prob_clickbait": 0.1754,
       "linguistic_comment": "False Negative (Bỏ sót Clickbait tinh vi) do không dùng dấu câu cảm thán (? / !), không chứa từ khóa giật tít lộ liễu mà dùng lối viết ẩn ý/bỏ lửng chủ ngữ tinh vi (curiosity gap)."
     }
   ]

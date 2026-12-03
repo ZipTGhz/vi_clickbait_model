@@ -20,12 +20,14 @@ vi_clickbait_model/
 │   ├── preprocess.py               # Làm sạch nhiễu đặc thù (VnExpress, Báo Mới), chuẩn hóa & tách từ PyVi
 │   ├── models_ml.py                # Huấn luyện TF-IDF + Naive Bayes, Logistic Regression, Linear SVM, RF, XGBoost
 │   ├── models_dl.py                # Huấn luyện mô hình học sâu BiLSTM & TextCNN (1D-CNN)
-│   ├── models_bert.py              # Fine-tuning PhoBERT-base-v2 (Only Title & Title + Lead) + Error Analysis
+│   ├── models_bert.py              # PhoBERT-base-v2 Linear Probe (Frozen Backbone + Cache) + Error Analysis
 │   ├── evaluate.py                 # Tính toán metrics và xuất toàn bộ biểu đồ EDA / Đánh giá
-│   └── inference.py                # Bộ máy suy diễn hợp nhất (Ensemble 5 mô hình, XAI, De-clickbait, URL Scraper)
+│   ├── statistical_evaluation.py   # Ablation Study, 5-Fold Group CV, Paired Bootstrap & LOSO
+│   ├── evaluate_xai_diagnostics.py # Chẩn đoán định lượng XAI & xuất phiếu chấm chéo 50 mẫu
+│   └── inference.py                # Bộ máy suy diễn hợp nhất (LR mặc định, Ensemble 4M, PhoBERT, XAI, De-clickbait, URL Scraper)
 ├── extension/                      # Chrome/Edge Extension (Manifest V3) — Giao diện 3 Tầng
 │   ├── manifest.json               # Cấu hình Extension Manifest V3
-│   ├── background.js               # Service Worker (Two-Tier Inference: Server Ensemble + Local ML Fallback)
+│   ├── background.js               # Service Worker (Two-Tier Inference: Server LR / Ensemble + Local ML Fallback)
 │   ├── content.js                  # Tầng 1 (In-Page Ambient Badges & Tooltip) + Tầng 2 (Reading Assistant Pill)
 │   ├── content.css                 # Stylesheet cô lập (.vn-acb-*) không xung đột với báo điện tử
 │   ├── popup.html / .js / .css     # Tầng 3 (Action Popup: Thống kê phút tiết kiệm, Độ sạch trang, Bộ lọc)
@@ -38,7 +40,7 @@ vi_clickbait_model/
 ├── run_pipeline.py                 # Script chạy tự động toàn bộ pipeline huấn luyện từ A đến Z
 ├── start_app.bat / stop_app.bat    # Script khởi chạy & dừng nhanh trên Windows
 ├── start_app.sh / stop_app.sh      # Script khởi chạy & dừng nhanh trên Linux / macOS
-├── slides_demo.html                # Bộ Slide thuyết trình HTML tương tác toàn màn hình
+├── designs/vi-clickbait-nlp/       # Nguồn thiết kế bộ Slide thuyết trình HTML (12 slides)
 ├── requirements.txt                # Danh sách thư viện phụ thuộc
 └── README.md                       # Tài liệu hướng dẫn cài đặt và sử dụng
 ```
@@ -111,7 +113,7 @@ pip install -r requirements.txt
   source venv/bin/activate
   python3 app.py
   ```
-* **Cách dừng Server**: Nhấn `Ctrl + C` trong Terminal hoặc chạy `./stop_app.sh` (hoặc `fuser -k 7860/tcp`).
+* **Cách dừng Server**: Nhấn `Ctrl + C` trong Terminal hoặc chạy `./stop_app.sh`.
 
 #### 3. Chạy lại toàn bộ Pipeline Huấn luyện từ đầu (Tùy chọn)
 ```bash
@@ -147,4 +149,4 @@ Sau khi chạy `app.py` (trên Windows hoặc Linux), hệ thống mở các d�
 2. **Chống Rò rỉ Dữ liệu & Học vẹt (Anti-Shortcut Learning)**:
    - Loại bỏ hoàn toàn cột `source` khỏi tập đặc trưng huấn luyện để buộc mô hình học ngữ nghĩa văn bản (`giật tít` vs `không giật tít`) thay vì học vẹt tên báo.
 3. **Suy diễn 2 Tầng (Two-Tier Inference) cho Extension**:
-   - Kết hợp **Local ML Engine** (`model_weights.json` chạy trực tiếp trên trình duyệt trong `<1ms` khi offline) và **Server Hybrid Ensemble** (`Linear SVM + Logistic Regression + BiLSTM + TextCNN` qua FastAPI).
+   - Kết hợp **Local ML Engine** (`model_weights.json` chạy trực tiếp trên trình duyệt trong `<1ms` khi offline) và **Server Backend** (mặc định `TF-IDF + Logistic Regression`, tùy chọn `Hybrid Ensemble` gồm `Linear SVM + Logistic Regression + BiLSTM + TextCNN` qua FastAPI).

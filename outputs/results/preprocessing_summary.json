@@ -149,22 +149,22 @@
       "id": "article_0001",
       "title_clean": "Sân bay Vinh đóng cửa 6 tháng để nâng cấp",
       "title_seg": "Sân_bay Vinh đóng_cửa 6 tháng để nâng_cấp",
-      "lead_clean": "Nghệ An Cảng hàng không Vinh sẽ ngừng họat động từ 1/7 đến hết 31/12/2025 để phục vụ thi công mở rộng, cải tạo nhà ga, s",
-      "lead_seg": "Nghệ_An Cảng hàng_không Vinh sẽ ngừng họat động từ 1 / 7 đến hết 31 / 12 / 2025 để phục_vụ thi_công mở_rộng , cải_tạo nh"
+      "lead_clean": "Nghệ An Cảng hàng không Vinh sẽ ngừng hoạt động từ 1/7 đến hết 31/12/2025 để phục vụ thi công mở rộng, cải tạo nhà ga, s",
+      "lead_seg": "Nghệ_An Cảng hàng_không Vinh sẽ ngừng hoạt_động từ 1 / 7 đến hết 31 / 12 / 2025 để phục_vụ thi_công mở_rộng , cải_tạo nh"
     },
     {
       "id": "article_0002",
-      "title_clean": "5 người thóat nạn khi ôtô bị lũ cuốn",
-      "title_seg": "5 người thóat nạn khi ôtô bị lũ cuốn",
-      "lead_clean": "Tuyên Quang Đi theo Google Maps song lại được chỉ vào đọan ngập, ôtô 5 chỗ bị lũ cuốn, ba người lớn và hai trẻ nhỏ may m",
-      "lead_seg": "Tuyên_Quang Đi theo Google Maps song lại được chỉ vào đọan ngập , ôtô 5 chỗ bị lũ cuốn , ba người_lớn và hai trẻ nhỏ may"
+      "title_clean": "5 người thoát nạn khi ôtô bị lũ cuốn",
+      "title_seg": "5 người thoát nạn khi ôtô bị lũ cuốn",
+      "lead_clean": "Tuyên Quang Đi theo Google Maps song lại được chỉ vào đoạn ngập, ôtô 5 chỗ bị lũ cuốn, ba người lớn và hai trẻ nhỏ may m",
+      "lead_seg": "Tuyên_Quang Đi theo Google Maps song lại được chỉ vào đoạn ngập , ôtô 5 chỗ bị lũ cuốn , ba người_lớn và hai trẻ nhỏ may"
     },
     {
       "id": "article_0004",
-      "title_clean": "Quy họach 9 khu chức năng phía đông TP HCM",
-      "title_seg": "Quy_họach 9 khu chức_năng phía đông TP HCM",
-      "lead_clean": "9 đồ án quy họach 1/2000 được TP Thủ Đức phê duyệt với định hướng phát triển giao thông, công nghệ, tài chính... kỳ vọng",
-      "lead_seg": "9 đồ_án quy họach 1 / 2000 được TP Thủ_Đức phê_duyệt với định_hướng phát_triển giao_thông , công_nghệ , tài_chính ... kỳ"
+      "title_clean": "Quy hoạch 9 khu chức năng phía đông TP HCM",
+      "title_seg": "Quy_hoạch 9 khu chức_năng phía đông TP HCM",
+      "lead_clean": "9 đồ án quy hoạch 1/2000 được TP Thủ Đức phê duyệt với định hướng phát triển giao thông, công nghệ, tài chính... kỳ vọng",
+      "lead_seg": "9 đồ_án quy_hoạch 1 / 2000 được TP Thủ_Đức phê_duyệt với định_hướng phát_triển giao_thông , công_nghệ , tài_chính ... kỳ"
     },
     {
       "id": "article_0006",
