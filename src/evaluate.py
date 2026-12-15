@@ -89,7 +89,6 @@ def generate_eda_figures(
     os.makedirs(figures_dir, exist_ok=True)
     os.makedirs(results_dir, exist_ok=True)
 
-    # 1. Phân phối nhãn (Label Distribution)
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.5), dpi=180)
     label_counts = df["label"].value_counts()
     colors = ["#2b5c8f", "#d95f02"]
@@ -136,7 +135,6 @@ def generate_eda_figures(
     plt.savefig(os.path.join(figures_dir, "01_label_distribution.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # 2. Phân phối theo Nguồn báo (Source) & Chuyên mục (Category) - Stacked Bar Chart
     fig, axes = plt.subplots(1, 2, figsize=(16, 6.5), dpi=180)
 
     source_ct = pd.crosstab(df["source"], df["label"])
@@ -201,7 +199,6 @@ def generate_eda_figures(
     plt.savefig(os.path.join(figures_dir, "02_source_category_distribution.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # 3. Thống kê độ dài văn bản (Title & Lead Paragraph: Word Count & Character Length)
     fig, axes = plt.subplots(2, 2, figsize=(15, 10), dpi=180)
     palette = {"non-clickbait": "#2b5c8f", "clickbait": "#d95f02"}
 
@@ -238,7 +235,6 @@ def generate_eda_figures(
     plt.savefig(os.path.join(figures_dir, "03_text_length_distribution.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # 4. Phân tích dấu câu & từ khóa đặc trưng trong Tiêu đề
     feature_rates = []
     feature_defs = [
         ("has_question", "Dấu chấm hỏi (?)"),
@@ -278,7 +274,6 @@ def generate_eda_figures(
     plt.savefig(os.path.join(figures_dir, "04_punctuation_features.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # 5. WordCloud cho từng nhãn (Clickbait vs Non-Clickbait)
     if HAS_WORDCLOUD:
         font_path = "C:/Windows/Fonts/arial.ttf"
         if not os.path.exists(font_path):
@@ -316,7 +311,6 @@ def generate_eda_figures(
         plt.savefig(os.path.join(figures_dir, "05_wordcloud_comparison.png"), bbox_inches="tight")
         plt.close(fig)
 
-    # Lưu thống kê chi tiết EDA ra JSON
     eda_stats = {
         "label_counts": label_counts.to_dict(),
         "source_vs_label": source_ct.to_dict(),
@@ -329,7 +323,6 @@ def generate_eda_figures(
         "punctuation_rates": rate_df.to_dict(orient="records"),
     }
     with open(os.path.join(results_dir, "eda_statistics.json"), "w", encoding="utf-8") as f:
-        # Chuyển tuple keys trong length_stats sang string
         serializable_stats = dict(eda_stats)
         serializable_stats["length_stats"] = {
             f"{k[0]}_{k[1]}": v for k, v in eda_stats["length_stats"].items()
@@ -359,7 +352,6 @@ def plot_evaluation_charts(
     res_df = pd.DataFrame(results_list)
     res_df.to_csv(os.path.join(results_dir, "model_comparison.csv"), index=False, encoding="utf-8")
 
-    # Tạo bảng Markdown theo chuẩn tutorial.md
     md_lines = [
         "| Nhóm | Mô hình | Đầu vào | Accuracy | Precision (Clickbait) | Recall (Clickbait) | F1 (Clickbait) | Macro F1 | ROC-AUC | Train Time (s) | Infer (ms/mẫu) |",
         "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -379,7 +371,6 @@ def plot_evaluation_charts(
     with open(os.path.join(results_dir, "model_comparison.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")
 
-    # 1. Vẽ Confusion Matrices đặt cạnh nhau (cho các mô hình chính)
     main_keys = list(predictions_dict.keys())
     n_models = len(main_keys)
     ncols = 4
@@ -413,7 +404,6 @@ def plot_evaluation_charts(
     plt.savefig(os.path.join(figures_dir, "06_confusion_matrices.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # 2. Vẽ Đường cong ROC (ROC Curve) gộp chung trên 1 đồ thị
     fig, ax = plt.subplots(figsize=(10.5, 7.5), dpi=180)
     cmap = plt.get_cmap("tab10")
 
@@ -436,7 +426,6 @@ def plot_evaluation_charts(
     plt.savefig(os.path.join(figures_dir, "07_roc_curves.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # 3. Biểu đồ cột ngang so sánh Macro F1 & F1 Clickbait
     fig, ax = plt.subplots(figsize=(12.5, 7), dpi=180)
     plot_df = res_df.copy()
     plot_df["label_name"] = plot_df["model"] + " (" + plot_df["input_type"] + ")"

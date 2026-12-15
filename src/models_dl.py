@@ -8,7 +8,6 @@ Bao gồm:
 Kết hợp thêm nhánh đặc trưng thủ công (Hand-crafted features) chuẩn hóa để tăng cường khả năng nhận diện dấu câu cảm thán.
 """
 
-import os
 import re
 import time
 import copy
@@ -16,7 +15,6 @@ from collections import Counter
 from typing import Dict, List, Tuple, Any
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
@@ -24,7 +22,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import f1_score
 
 from src.preprocess import HANDCRAFTED_FEATURE_COLS
-from src.evaluate import compute_metrics
+from src.research import TITLE, Fitted
 
 
 def set_seed(seed: int = 42) -> None:
@@ -190,25 +188,24 @@ class TextCNNClassifier(nn.Module):
         return logits
 
 
-def train_and_evaluate_dl_model(
+def fit_dl_model(
     model: nn.Module,
     train_loader: DataLoader,
     val_loader: DataLoader,
-    test_loader: DataLoader,
     y_val: np.ndarray,
-    y_test: np.ndarray,
     pos_weight: float,
     device: torch.device,
     epochs: int = 18,
     lr: float = 1.5e-3,
     patience: int = 5,
-) -> Tuple[np.ndarray, np.ndarray, float, float]:
+) -> Tuple[float, int, float]:
     """Huấn luyện mô hình DL với EarlyStopping theo Validation Macro F1."""
     model = model.to(device)
     criterion = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([pos_weight], device=device))
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=2)
 
+    best_epoch = 0
     best_val_f1 = -1.0
     best_state = copy.deepcopy(model.state_dict())
     best_threshold = 0.5
@@ -229,7 +226,6 @@ def train_and_evaluate_dl_model(
             nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
 
-        # Đánh giá trên tập Validation
         model.eval()
         val_probs_list = []
         with torch.no_grad():
@@ -253,6 +249,7 @@ def train_and_evaluate_dl_model(
         scheduler.step(cur_best_f1)
         if cur_best_f1 > best_val_f1:
             best_val_f1 = cur_best_f1
+            best_epoch = epoch
             best_threshold = cur_best_th
             best_state = copy.deepcopy(model.state_dict())
             no_improve = 0
@@ -263,155 +260,47 @@ def train_and_evaluate_dl_model(
 
     train_time = time.perf_counter() - t0
 
-    # Suy diễn trên tập Test với trọng số tốt nhất
+    if not best_epoch:
+        raise ValueError("Không chọn được checkpoint DL")
     model.load_state_dict(best_state)
     model.eval()
-    t_inf0 = time.perf_counter()
-    test_probs_list = []
-    with torch.no_grad():
-        for batch_ids, batch_hc, _ in test_loader:
-            batch_ids = batch_ids.to(device)
-            batch_hc = batch_hc.to(device)
-            probs = torch.sigmoid(model(batch_ids, batch_hc))
-            test_probs_list.append(probs.cpu().numpy())
-    test_probs = np.concatenate(test_probs_list)
-    test_preds = (test_probs >= best_threshold).astype(int)
-    infer_ms = (time.perf_counter() - t_inf0) * 1000.0 / len(y_test)
-
-    return test_preds, test_probs, train_time, infer_ms
+    return best_threshold, best_epoch, train_time
 
 
-def run_dl_experiments(
-    train_df: pd.DataFrame,
-    val_df: pd.DataFrame,
-    test_df: pd.DataFrame,
-    results_dir: str = "outputs/results",
-) -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, Any]]]:
-    """
-    Thực thi huấn luyện và đánh giá các mô hình Học sâu truyền thống (BiLSTM và TextCNN).
-    """
-    os.makedirs(results_dir, exist_ok=True)
-    set_seed(42)
+def fit_dl(train, val, variant, output=None):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"\n[DL MODELS] Thiết bị huấn luyện Deep Learning: {device}")
+    column, length = ("input_option_a", 64) if variant == TITLE else ("input_option_b", 128)
+    hc = [c for c in HANDCRAFTED_FEATURE_COLS if variant != TITLE or not c.startswith("lead_")]
+    scaler = StandardScaler().fit(train[hc].fillna(0))
+    vocab = Vocabulary()
+    vocab.build_vocab(train[column].fillna("").tolist())
 
-    y_train = train_df["label_id"].values
-    y_val = val_df["label_id"].values
-    y_test = test_df["label_id"].values
-    pos_weight = float((y_train == 0).sum() / max((y_train == 1).sum(), 1))
+    def loader(frame, shuffle=False):
+        ids = np.array([vocab.encode(t, length) for t in frame[column].fillna("")])
+        values = scaler.transform(frame[hc].fillna(0))
+        labels = frame.label_id.to_numpy() if "label_id" in frame else np.zeros(len(frame))
+        return DataLoader(ClickbaitDLDataset(ids, values, labels),
+                          batch_size=32 if shuffle else 64, shuffle=shuffle)
 
-    title_only_hc_cols = [c for c in HANDCRAFTED_FEATURE_COLS if not c.startswith("lead_")]
+    @torch.no_grad()
+    def predict(frame, model):
+        model.eval()
+        return np.concatenate([
+            torch.sigmoid(model(ids.to(device), values.to(device))).cpu().numpy()
+            for ids, values, _ in loader(frame)
+        ])
 
-    results_list: List[Dict[str, Any]] = []
-    predictions_dict: Dict[str, Dict[str, Any]] = {}
-
-    input_configs = [
-        ("Only Title", "input_option_a", 64),
-        ("Title + Lead", "input_option_b", 128),
-    ]
-
-    for input_label, text_col, max_len in input_configs:
-        hc_cols = title_only_hc_cols if text_col == "input_option_a" else HANDCRAFTED_FEATURE_COLS
-        scaler = StandardScaler()
-        X_train_hc = scaler.fit_transform(train_df[hc_cols].fillna(0).values)
-        X_val_hc = scaler.transform(val_df[hc_cols].fillna(0).values)
-        X_test_hc = scaler.transform(test_df[hc_cols].fillna(0).values)
-
-        vocab = Vocabulary(max_vocab_size=15000, min_freq=1)
-        vocab.build_vocab(train_df[text_col].fillna("").tolist())
-
-        X_train_ids = np.array([vocab.encode(t, max_len=max_len) for t in train_df[text_col].fillna("")])
-        X_val_ids = np.array([vocab.encode(t, max_len=max_len) for t in val_df[text_col].fillna("")])
-        X_test_ids = np.array([vocab.encode(t, max_len=max_len) for t in test_df[text_col].fillna("")])
-
-        train_loader = DataLoader(
-            ClickbaitDLDataset(X_train_ids, X_train_hc, y_train),
-            batch_size=32,
-            shuffle=True,
-        )
-        val_loader = DataLoader(
-            ClickbaitDLDataset(X_val_ids, X_val_hc, y_val),
-            batch_size=64,
-            shuffle=False,
-        )
-        test_loader = DataLoader(
-            ClickbaitDLDataset(X_test_ids, X_test_hc, y_test),
-            batch_size=64,
-            shuffle=False,
-        )
-
-        dl_Readiness = [
-            (
-                "BiLSTM",
-                lambda hc_dim=len(hc_cols): BiLSTMClassifier(
-                    vocab_size=len(vocab),
-                    embedding_dim=128,
-                    hidden_dim=64,
-                    hc_dim=hc_dim,
-                    dropout=0.2,
-                ),
-            ),
-            (
-                "TextCNN",
-                lambda hc_dim=len(hc_cols): TextCNNClassifier(
-                    vocab_size=len(vocab),
-                    embedding_dim=128,
-                    num_filters=64,
-                    filter_sizes=(2, 3, 5),
-                    hc_dim=hc_dim,
-                    dropout=0.2,
-                ),
-            ),
-        ]
-
-        for model_name, model_fn in dl_Readiness:
-            set_seed(42)
-            model = model_fn()
-            print(f"  -> Đang huấn luyện {model_name} ({input_label}, vocab={len(vocab)}, max_len={max_len})...")
-            y_pred, y_prob, train_time, infer_ms = train_and_evaluate_dl_model(
-                model=model,
-                train_loader=train_loader,
-                val_loader=val_loader,
-                test_loader=test_loader,
-                y_val=y_val,
-                y_test=y_test,
-                pos_weight=pos_weight,
-                device=device,
-                epochs=18,
-                lr=1.5e-3,
-                patience=5,
-            )
-
-            metrics = compute_metrics(
-                y_true=y_test,
-                y_pred=y_pred,
-                y_prob=y_prob,
-                model_group="Deep Learning",
-                model_name=model_name,
-                input_type=input_label,
-                train_time_sec=train_time,
-                infer_time_ms_per_sample=infer_ms,
-            )
-            results_list.append(metrics)
-
-            key_name = f"{model_name} ({input_label})"
-            predictions_dict[key_name] = {
-                "y_pred": y_pred,
-                "y_prob": y_prob,
-                "macro_f1": metrics["macro_f1"],
-            }
-
-            print(
-                f"     [KẾT QUẢ TEST] Acc={metrics['accuracy']:.4f} | "
-                f"Prec(CB)={metrics['precision_clickbait']:.4f} | "
-                f"Rec(CB)={metrics['recall_clickbait']:.4f} | "
-                f"Macro-F1={metrics['macro_f1']:.4f} | AUC={metrics['roc_auc']:.4f}"
-            )
-
-            if input_label == "Title + Lead":
-                torch.save(
-                    model.state_dict(),
-                    os.path.join(results_dir, f"best_dl_{model_name.lower()}_title_lead.pt"),
-                )
-
-    return results_list, predictions_dict
+    tr, va = loader(train, True), loader(val)
+    y = train.label_id.to_numpy()
+    result = {}
+    for name, cls in (("BiLSTM", BiLSTMClassifier), ("TextCNN", TextCNNClassifier)):
+        set_seed(42)
+        model = cls(vocab_size=len(vocab), hc_dim=len(hc), dropout=.2)
+        threshold, epoch, seconds = fit_dl_model(
+            model, tr, va, val.label_id.to_numpy(), float((y == 0).sum() / (y == 1).sum()), device)
+        result[f"{name} ({variant})"] = Fitted(
+            "Deep Learning", lambda frame, m=model: predict(frame, m), threshold,
+            dict(column=column, max_length=length, hc=hc, vocabulary=len(vocab), epoch=epoch), seconds)
+        if output:
+            torch.save(model.state_dict(), output / f"{name}_{column}.pt")
+    return result

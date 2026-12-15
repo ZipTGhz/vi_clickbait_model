@@ -1,0 +1,21 @@
+# Preserve the original bytes of sealed inputs, model metadata and evidence.
+# Do not renormalize the existing index.
+/BASELINE_ARTIFACT_MANIFEST.json -text
+/FINAL_MODEL_LOCK.json -text
+/FINAL_TEST_METRICS.json -text
+/FINAL_TEST_PREDICTIONS.csv -text
+/clickbait_dataset_vietnamese.csv -text
+/src/model_thresholds.json -text
+/extension/model_weights.json -text
+/artifacts/** -text
+/data/** -text
+/outputs/** -text
+/experiments/runs/** -text
+/final_scientific_closure/** -text
+/headline_rewriting_removal_review/xai/** -text
+*.joblib binary
+*.pt binary
+*.npz binary
+*.png binary
+*.sh text eol=lf
+*.bat text eol=crlf

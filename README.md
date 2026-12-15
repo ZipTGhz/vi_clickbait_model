@@ -1,152 +1,109 @@
-# Phát hiện Clickbait Tiếng Việt (Vietnamese Clickbait Detection)
+# Phát hiện tiêu đề giật tít tiếng Việt
 
-Hệ thống phân loại văn bản nhị phân (**Binary Text Classification**) phát hiện bài báo tiếng Việt **giật tít (`clickbait`)** so với **tin không giật tít (`non-clickbait`)**, khai thác đặc trưng ngôn ngữ từ tiêu đề (`title`) và đoạn mở đầu/sapo (`lead_paragraph`). Đi kèm **Web Demo Gradio (XAI)** và **Chrome Extension 3 Tầng (Manifest V3)** phục vụ trực tiếp độc giả đọc báo điện tử hàng ngày.
+Web App Gradio và tiện ích Chrome/Edge Manifest V3 dùng chung API FastAPI trên máy người dùng. Mô hình đánh giá **cách đặt tiêu đề** dựa trên tiêu đề và sapo nếu có. Điểm phân loại chưa hiệu chỉnh dùng để so với ngưỡng cảnh báo. Việc xác minh nội dung bài báo cần thực hiện riêng.
 
----
+## Chuẩn bị bản chạy
 
-## 1. Cấu trúc Thư mục Dự án
+Làm việc tại gốc dự án. [Danh sách tệp](release/files.csv) tách hai phạm vi. `runtime` phục vụ cả bảy mô hình, Web, Extension và tab nghiên cứu. Thêm `research` để kiểm thử và đối chiếu dữ liệu đã khóa. Cột `distribution` quy định cách nhận tệp theo kế hoạch phát hành.
+
+| Nhóm | Cách sử dụng |
+|---|---|
+| `git` | Mã, cấu hình và tài liệu dự kiến theo dõi sau khi chủ sở hữu cho phép công bố. |
+| `review` | Manifest, bảng số liệu và hình cần duyệt quyền, nội dung và metadata trước khi đưa vào Git. Nếu chưa công bố, nhận riêng đúng đường dẫn. |
+| `local` | Nhận từ chủ dự án qua kênh được phép, giữ ngoài bản Git công khai. |
+
+**Chỉ có mã nguồn thì chưa chạy đủ sản phẩm.** Cần cả ba nhóm của phạm vi chọn. Giữ nguyên đường dẫn và byte của gói LR trong `artifacts/phase3b/`, các checkpoint dưới `outputs/results/`, icon trong `extension/icons/`, bảng và hình đã lưu. Nhận danh sách SHA-256 từ nguồn tin cậy độc lập trước khi nạp joblib hoặc PT. Backbone PhoBERT được chuẩn bị riêng ở bước tiếp theo. Xem [nguồn và quyền phân phối](NOTICE.md).
+
+### Cài đặt
+
+Môi trường tham chiếu là Windows x64, CPython **3.12.10**, pip 25.0.1. Tạo venv mới chỉ khi chưa có môi trường phù hợp. `requirements.txt` khóa phụ thuộc trực tiếp và áp dụng ràng buộc phiên bản từ `requirements-lock.txt`. Để lấy toàn bộ phiên bản đã kiểm kê, kể cả công cụ phụ trợ, dùng cả hai như bên dưới.
+
+```powershell
+py -3.12 -V
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-lock.txt
+.\venv\Scripts\python.exe -m pip check
+.\venv\Scripts\python.exe -B release/verify.py
+```
+
+Trong các lệnh tiếp theo, `python` là trình thông dịch của venv. Có thể dùng trực tiếp `.\venv\Scripts\python.exe` hoặc kích hoạt bằng `.\venv\Scripts\Activate.ps1`. Nếu gặp `Unable to create process`, kiểm tra `venv/pyvenv.cfg`, quyền chạy Python gốc và `venv\Scripts\python.exe -V` trong terminal được cấp quyền. Không sao chép venv hoặc dùng Python khác ghép với site-packages cũ. Gói LR kiểm tra chính xác scikit-learn, NumPy, SciPy, pandas, PyVi và joblib.
+
+Linux/macOS có thể thử `python3.12 -m venv venv`, `source venv/bin/activate`, `python -m pip install -r requirements.txt`, `python -m pip check` và `python -B release/verify.py`. Khả năng cài mới và các nền tảng này chưa được nghiệm thu. Notebook có dùng IPython ngoài môi trường đã khóa.
+
+### Tải PhoBERT một lần
+
+1. Đọc [điều kiện truy cập của VinAI](https://huggingface.co/vinai/phobert-base-v2), đăng nhập và hoàn tất thủ tục của nhà cung cấp. Nếu cần xác thực, dùng `hf auth login` trong venv và nhập token đọc tại lời nhắc riêng. Giữ cache Hugging Face ngoài repo. Nếu đặt `HF_HUB_CACHE`, dùng cùng giá trị khi tải, kiểm và chạy.
+2. Khi có quyền và kết nối mạng, chạy `python -B -m src.phobert_assets --download`. Tắt chế độ offline của Hub trong phiên tải. Lệnh chỉ yêu cầu năm tệp của revision `86cd7fd4c148980922ac11a2cf5e257f2ba639e1` và kiểm kích thước, SHA-256.
+3. Kiểm lại offline bằng `python -B -m src.phobert_assets`. Cần thấy `OK` cho cả năm tệp gồm `config.json`, `tokenizer.json`, `vocab.txt`, `bpe.codes` và `pytorch_model.bin` (540.322.347 byte). Nếu sai hash, dừng và lấy lại vào cache riêng mới từ nguồn đã duyệt. Không sửa hash để bỏ qua lỗi.
+
+Suy diễn và trích xuất đặc trưng chỉ nạp revision cục bộ đã kiểm tra. Không cần chép cache từ máy phát triển. Đầu phân loại `outputs/results/phobert_best_checkpoint/phobert_head.joblib` cũng cần có. Tệp NPZ điểm nhúng cũ không thay thế backbone cho bài mới.
+
+## Khởi động và dùng thử
+
+Chạy `python app.py` hoặc `start_app.bat` trên Windows, `bash start_app.sh` trên hệ tương thích đã cài venv. Giữ địa chỉ mặc định [127.0.0.1:7860](http://127.0.0.1:7860/) để tiện ích kết nối. Dừng bằng Ctrl+C tại terminal chạy ứng dụng. Kiểm tra [health](http://127.0.0.1:7860/api/health) để xem `default_model_id`, `models`, phiên bản, ngưỡng và trạng thái. LR mặc định nạp lúc khởi động. Sáu mô hình còn lại nạp khi chọn lần đầu. `not_loaded` chưa đảm bảo checkpoint sẽ nạp thành công.
+
+- **Phân tích bài báo & XAI** — Nhập tiêu đề và sapo tùy chọn hoặc chọn **Nạp bài mẫu**, chọn mô hình rồi nhấn **Phân tích bài báo**. **Trích xuất URL** cần mạng tới trang báo. Có thể bật **Tùy chỉnh hai ngưỡng** từ 20% đến 90% và khôi phục mặc định.
+- **Kết quả nghiên cứu** — So sánh các mô hình trên cùng đầu vào. Xem riêng Test đã khóa, ngưỡng Validation, bảy ảnh EDA và nghiên cứu, ba bảng thực nghiệm chi tiết và 14 dòng kết quả lịch sử. Thiếu tệp có thể khiến hình hoặc bảng không xuất hiện dù health vẫn báo OK.
+- **Extension** — Mở `chrome://extensions/` hoặc `edge://extensions/`, bật Developer mode, chọn Load unpacked rồi chọn thư mục `extension/`. Tải lại [báo mẫu](http://127.0.0.1:7860/demo-news) hoặc trang được khai báo trong `extension/manifest.json`. Trong **Tổng quan**, chọn mô hình, kiểm tra nhãn cạnh tiêu đề và mở phần giải thích. Ngưỡng tùy chỉnh được lưu riêng theo mô hình. Làm mờ tắt mặc định. Có thể tắt cảnh báo để phục hồi hiển thị.
+
+Service worker `verified-worker.js` dùng backend cục bộ. Mất kết nối hoặc thiếu mô hình thì tiện ích báo chưa phân loại, không tự chuyển mô hình. `model_weights.json` là đối chứng JavaScript lịch sử. Trang demo có thể tải phông chữ ngoài. URL, nội dung bài và phản hồi có thể nhạy cảm. Không đưa `outputs/results/user_feedback.jsonl` lên Git.
+
+## Bảy cấu hình và ngưỡng Balanced
+
+| ID | Cấu hình | Có sapo | Thiếu sapo |
+|---|---|---:|---:|
+| `lr-h-d04-v2` | Logistic Regression H d04-v2 mặc định, có XAI | 0,40 | 0,53 |
+| `lr-h-legacy` | LR H với tiền xử lý cũ | 0,40 | 0,53 |
+| `linear-svm` | TF-IDF và Linear SVM | 0,29 | 0,39 |
+| `bilstm` | BiLSTM | 0,47 | 0,73 |
+| `textcnn` | TextCNN | 0,37 | 0,67 |
+| `phobert-base-v2` | Trích xuất biểu diễn từ PhoBERT giữ nguyên tham số, phân loại bằng LR | 0,51 | 0,58 |
+| `ensemble-4` | Trung bình có trọng số của SVM, LR cũ, BiLSTM và TextCNN | 0,37 | 0,56 |
+
+Cảnh báo khi điểm chưa làm tròn ≥ ngưỡng của chế độ sau tiền xử lý. Balanced giới hạn 70 cảnh báo nhầm trên 348 bài non-clickbait của Validation. LR mặc định đọc metadata của gói LR, sáu cấu hình phụ đọc [registry](src/model_thresholds.json). Thay ngưỡng giữ nguyên điểm và đóng góp.
+
+**XAI chỉ dành cho LR H d04-v2.** Mô hình ghép TF-IDF tiêu đề kèm sapo, TF-IDF riêng cho tiêu đề và 12 đặc trưng thủ công, tổng cộng 15.242 chiều. Mỗi cột đóng góp giá trị đặc trưng nhân hệ số. Cộng tất cả đóng góp với hệ số chặn để tái dựng logit. Giao diện hiển thị các đóng góp nổi bật theo hai dấu. Đây là giải thích cục bộ, không suy ra quan hệ nhân quả.
+
+### API cục bộ
+
+Ví dụ PowerShell sau khi khởi động server
+
+```powershell
+$body = @{ title = "Cầu mới mở cửa ngày mai"; model_choice = "lr-h-d04-v2" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:7860/api/predict -ContentType 'application/json; charset=utf-8' -Body $body
+```
+
+Các POST `/api/predict`, `/api/predict_batch` (1–100 phần tử `items` có `id`) và `/api/analyze_url` nhận `model_choice`, có thể gửi `"thresholds":{"full":0.45,"masked":0.60}`. Bỏ trống hoặc dùng `null` cho từng chế độ để dùng mặc định. Client cũ có thể dùng riêng `sensitivity` cho cả hai. Không gửi đồng thời hai chính sách.
+
+Đọc `model_id`, `effective_model`, `preprocessing_version`, `score`, `effective_threshold`, `threshold_source` và `is_clickbait`. Khi thiếu ngưỡng đã xác minh, ngưỡng, nhãn và quyết định là `null`. Các trường cũ `declickbait_title=""` và `rewrite_method="heuristic"` chỉ giữ để tương thích. Sản phẩm đã bỏ gợi ý viết lại. POST `/api/feedback` ghi phản hồi cục bộ.
+
+## Đối chiếu và tái lập thực nghiệm
+
+Dùng bộ `research` cùng `runtime`. Chạy từ gốc, với Node 26.13.0 cho kiểm thử JavaScript.
 
 ```text
-vi_clickbait_model/
-│
-├── data/
-│   ├── raw/                        # Chứa dữ liệu gốc clickbait_dataset_vietnamese.csv
-│   └── processed/                  # Chứa train.csv, val.csv, test.csv, full_processed.csv
-├── notebooks/
-│   ├── 01_EDA.ipynb                # Khám phá và trực quan hóa dữ liệu (EDA)
-│   ├── 02_Preprocessing.ipynb      # Thực nghiệm tiền xử lý dữ liệu đặc thù tiếng Việt
-│   └── 03_Error_Analysis.ipynb     # So sánh mô hình, Feature Importance & Phân tích lỗi PhoBERT
-├── src/
-│   ├── preprocess.py               # Làm sạch nhiễu đặc thù (VnExpress, Báo Mới), chuẩn hóa & tách từ PyVi
-│   ├── models_ml.py                # Huấn luyện TF-IDF + Naive Bayes, Logistic Regression, Linear SVM, RF, XGBoost
-│   ├── models_dl.py                # Huấn luyện mô hình học sâu BiLSTM & TextCNN (1D-CNN)
-│   ├── models_bert.py              # PhoBERT-base-v2 Linear Probe (Frozen Backbone + Cache) + Error Analysis
-│   ├── evaluate.py                 # Tính toán metrics và xuất toàn bộ biểu đồ EDA / Đánh giá
-│   ├── statistical_evaluation.py   # Ablation Study, 5-Fold Group CV, Paired Bootstrap & LOSO
-│   ├── evaluate_xai_diagnostics.py # Chẩn đoán định lượng XAI & xuất phiếu chấm chéo 50 mẫu
-│   └── inference.py                # Bộ máy suy diễn hợp nhất (LR mặc định, Ensemble 4M, PhoBERT, XAI, De-clickbait, URL Scraper)
-├── extension/                      # Chrome/Edge Extension (Manifest V3) — Giao diện 3 Tầng
-│   ├── manifest.json               # Cấu hình Extension Manifest V3
-│   ├── background.js               # Service Worker (Two-Tier Inference: Server LR / Ensemble + Local ML Fallback)
-│   ├── content.js                  # Tầng 1 (In-Page Ambient Badges & Tooltip) + Tầng 2 (Reading Assistant Pill)
-│   ├── content.css                 # Stylesheet cô lập (.vn-acb-*) không xung đột với báo điện tử
-│   ├── popup.html / .js / .css     # Tầng 3 (Action Popup: Thống kê phút tiết kiệm, Độ sạch trang, Bộ lọc)
-│   ├── model_weights.json          # Trọng số n-gram xuất từ mô hình ML phục vụ suy diễn tức thì (<1ms)
-│   └── demo_news.html              # Cổng báo điện tử giả lập kiểm thử trực quan Extension
-├── outputs/
-│   ├── figures/                    # Lưu trữ bộ biểu đồ phân tích chất lượng cao (.png)
-│   └── results/                    # Lưu bảng điểm (CSV/Markdown/JSON) và model checkpoints
-├── app.py                          # Khởi chạy đồng thời Demo Gradio + FastAPI Server cho Extension
-├── run_pipeline.py                 # Script chạy tự động toàn bộ pipeline huấn luyện từ A đến Z
-├── start_app.bat / stop_app.bat    # Script khởi chạy & dừng nhanh trên Windows
-├── start_app.sh / stop_app.sh      # Script khởi chạy & dừng nhanh trên Linux / macOS
-├── designs/vi-clickbait-nlp/       # Nguồn thiết kế bộ Slide thuyết trình HTML (12 slides)
-├── requirements.txt                # Danh sách thư viện phụ thuộc
-└── README.md                       # Tài liệu hướng dẫn cài đặt và sử dụng
+python -B release/verify.py --research
+python -B -m unittest discover -s tests -v
+node --test tests/*.mjs
+python -B run_pipeline.py --help
 ```
 
----
+- Tách theo cụm tiêu đề trùng hoặc gần trùng. Train 2.364, Validation 505, Test 506. So `FINAL_MODEL_LOCK.json`, `FINAL_TEST_PREDICTIONS.csv` và `FINAL_TEST_METRICS.json`. Test từng được quan sát, dùng mô tả kết quả đã khóa. Macro-F1 của LR H d04-v2 là 0,7825 có sapo và 0,7653 khi che sapo trên cùng các ID.
+- Đối chiếu 7.070 điểm và 14 ngưỡng Balanced trong `experiments/runs/multi-model-threshold-20261214/results/`. Trong hồ sơ nghiên cứu riêng, dùng `final_scientific_closure/` cho CV, paired bootstrap và LOSO theo V7.1. Các bảng thống kê lịch sử có sai khác đã biết. Một số script lịch sử cần ref Git và bản lưu riêng.
+- Khi được phép thực hiện **thí nghiệm mới** trên bản làm việc riêng, `python run_pipeline.py` huấn luyện trên split cố định, chọn bằng Validation và dừng sau khi khóa. `--final` thực hiện lượt mới gồm cả chấm Test, `--statistics` cần đi cùng `--final`. Mỗi lượt ghi dưới `experiments/runs/<id>/`. Pipeline này không tái tạo nguyên trạng mọi giai đoạn của báo cáo V7.1. Cài đặt và dùng ứng dụng không cần chạy huấn luyện.
+- **Human Evaluation XAI** đã hoàn tất trên 50 bài với hai người chấm độc lập. Xem mục 4.7 của báo cáo V8. Panel, hai phiếu và script tổng hợp được lưu riêng ngoài repo. Khi đối chiếu, dùng `aggregate_xai.py` trong bộ hồ sơ đã nghiệm thu cho hai tiêu chí `xai_keyword_relevance` và `explanation_usefulness`. Giữ nguyên các phiếu và tập mẫu.
 
-## 2. Hướng dẫn Cài đặt & Chạy trên Windows và Linux
+### Tra cứu mã kiểm thử và nghiên cứu
 
-Yêu cầu hệ thống: **Python 3.10+** (khuyên dùng Python 3.10 – 3.12) và trình duyệt nhân Chromium (**Google Chrome, Microsoft Edge, Brave, Cốc Cốc, Chromium**).
+Trong `tests/`, các tệp bắt đầu bằng `test_` được đặt theo hành vi kiểm tra. Ví dụ, chạy riêng `python -B -m unittest tests.test_api_session` hoặc `node --test tests/test_extension_backend.mjs`. Trang tin mẫu cho kiểm thử trình duyệt nằm ở `tests/fixtures/news_articles.html`.
 
-### A. Trên Hệ điều hành Windows
+| Mục đích | Mô-đun trong `experiments/` |
+|---|---|
+| So sánh kích thước từ vựng TF-IDF | [`tfidf_vocab_sweep`](experiments/tfidf_vocab_sweep.py), [`tfidf_vocab_analysis`](experiments/tfidf_vocab_analysis.py), [`tfidf_vocab_charts`](experiments/tfidf_vocab_charts.py) |
+| Đánh giá khi loại từng nhóm đặc trưng | [`feature_ablation`](experiments/feature_ablation.py), [`feature_ablation_analysis`](experiments/feature_ablation_analysis.py), [`feature_ablation_stability`](experiments/feature_ablation_stability.py), [`feature_ablation_charts`](experiments/feature_ablation_charts.py) |
+| So sánh tiền xử lý và ngưỡng của LR | [`lr_preprocessing_comparison`](experiments/lr_preprocessing_comparison.py) |
+| Đóng gói và kiểm tra LR | [`package_lr_bundle`](experiments/package_lr_bundle.py) |
+| Đo thời gian chạy và đối chiếu dự đoán | [`lr_runtime_benchmark`](experiments/lr_runtime_benchmark.py) |
+| Đối chiếu ngưỡng của bảy mô hình | [`multi_model_threshold`](experiments/multi_model_threshold.py) |
 
-#### 1. Tạo môi trường ảo & Cài đặt thư viện (Lần đầu)
-Mở **PowerShell** hoặc **Command Prompt (CMD)** tại thư mục dự án:
-```powershell
-# 1. Tạo môi trường ảo venv (nếu chưa có)
-python -m venv venv
-
-# 2. Kích hoạt môi trường ảo
-venv\Scripts\activate
-
-# 3. Cài đặt đầy đủ thư viện phụ thuộc
-pip install -r requirements.txt
-```
-
-#### 2. Khởi chạy Demo Gradio & Backend Server cho Extension
-* **Cách 1 (1 Click chuột)**: Nhấp đúp chuột vào file `start_app.bat`.
-* **Cách 2 (Bằng dòng lệnh)**:
-  ```powershell
-  venv\Scripts\activate
-  python app.py
-  ```
-* **Cách dừng Server**: Nhấn `Ctrl + C` trong cửa sổ dòng lệnh hoặc nhấp đúp chuột vào file `stop_app.bat`.
-
-#### 3. Chạy lại toàn bộ Pipeline Huấn luyện từ đầu (Tùy chọn)
-```powershell
-venv\Scripts\activate
-python run_pipeline.py
-```
-
----
-
-### B. Trên Hệ điều hành Linux (Ubuntu / Debian / Fedora) & macOS
-
-#### 1. Tạo môi trường ảo & Cài đặt thư viện (Lần đầu)
-Mở **Terminal** tại thư mục dự án:
-```bash
-# 1. Cài đặt gói python3-venv (nếu dùng Ubuntu/Debian và chưa có venv)
-sudo apt update && sudo apt install -y python3-venv python3-pip
-
-# 2. Tạo môi trường ảo venv
-python3 -m venv venv
-
-# 3. Kích hoạt môi trường ảo
-source venv/bin/activate
-
-# 4. Nâng cấp pip và cài đặt đầy đủ thư viện
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-#### 2. Khởi chạy Demo Gradio & Backend Server cho Extension
-* **Cách 1 (Dùng script tự động)**:
-  ```bash
-  chmod +x start_app.sh stop_app.sh
-  ./start_app.sh
-  ```
-* **Cách 2 (Chạy trực tiếp trong Terminal)**:
-  ```bash
-  source venv/bin/activate
-  python3 app.py
-  ```
-* **Cách dừng Server**: Nhấn `Ctrl + C` trong Terminal hoặc chạy `./stop_app.sh`.
-
-#### 3. Chạy lại toàn bộ Pipeline Huấn luyện từ đầu (Tùy chọn)
-```bash
-source venv/bin/activate
-python3 run_pipeline.py
-```
-
----
-
-## 3. Truy cập Web Demo Gradio & Cài đặt Chrome Extension
-
-Sau khi chạy `app.py` (trên Windows hoặc Linux), hệ thống mở các dịch vụ tại `http://127.0.0.1:7860`:
-- **Dashboard Demo Gradio & Giải thích AI (XAI)**: `http://127.0.0.1:7860`
-- **Trang Báo Điện Tử Giả Lập (Test Extension ngay trên trình duyệt)**: `http://127.0.0.1:7860/demo-news`
-- **REST API cho Chrome Extension**: `POST /api/predict`, `POST /api/predict_batch`, `POST /api/analyze_url`, `POST /api/feedback`
-
-### Các bước cài đặt Chrome / Edge Extension (Giống nhau trên Windows & Linux):
-1. Mở trình duyệt Chrome, Chromium, Edge hoặc Brave và truy cập `chrome://extensions/` (hoặc `edge://extensions/`).
-2. Bật công tắc **Developer mode (Chế độ dành cho nhà phát triển)** ở góc trên bên phải.
-3. Nhấn nút **Load unpacked (Tải tiện ích đã giải nén)** và chọn thư mục `extension/` trong dự án này.
-4. Mở trang thử nghiệm `http://127.0.0.1:7860/demo-news` hoặc truy cập trực tiếp các báo lớn (`vnexpress.net`, `dantri.com.vn`, `tuoitre.vn`, `kenh14.vn`, `24h.com.vn`, `baomoi.com`, `bongdaplus.vn`) để trải nghiệm 3 tầng bảo vệ:
-   - **Tầng 1 (In-Page Ambient Badges)**: Gắn nhãn `🟢 Không giật tít`, `🟡 Chú ý`, `🔴 Giật tít` ngay cạnh tiêu đề; rê chuột vào nhãn để đọc **Tóm tắt Sapo** và **Tháo tít** mà không cần click vào bài câu view.
-   - **Tầng 2 (Reading Assistant Floating Pill)**: Thanh nổi ở góc dưới phải khi đọc bài chi tiết, cảnh báo độ lệch ngữ nghĩa giữa Tiêu đề và Sapo, hỗ trợ đổi tiêu đề bài viết sang văn phong trung lập.
-   - **Tầng 3 (Action Popup)**: Theo dõi số bài giật tít đã cảnh báo, số phút tiết kiệm được, bật/tắt chế độ **Tự động làm mờ (Blur) tin câu view** và điều chỉnh độ nhạy bộ lọc.
-
----
-
-## 4. Điểm nhấn Kỹ thuật trong Pipeline
-
-1. **Khử nhiễu dữ liệu thực tế (Data-specific Noise Removal)**:
-   - Tách địa danh bị dính liền vào từ đầu câu trong `lead_paragraph` của **VnExpress** (`163 mẫu`, ví dụ: `"Nghệ AnCảng hàng không..."` $\rightarrow$ `"Nghệ An Cảng hàng không..."`).
-   - Cắt bỏ hậu tố tên báo ở cuối `title` của **Báo Mới** (`716 mẫu`, ví dụ: `"... - Tạp chí SaoStar"`).
-2. **Chống Rò rỉ Dữ liệu & Học vẹt (Anti-Shortcut Learning)**:
-   - Loại bỏ hoàn toàn cột `source` khỏi tập đặc trưng huấn luyện để buộc mô hình học ngữ nghĩa văn bản (`giật tít` vs `không giật tít`) thay vì học vẹt tên báo.
-3. **Suy diễn 2 Tầng (Two-Tier Inference) cho Extension**:
-   - Kết hợp **Local ML Engine** (`model_weights.json` chạy trực tiếp trên trình duyệt trong `<1ms` khi offline) và **Server Backend** (mặc định `TF-IDF + Logistic Regression`, tùy chọn `Hybrid Ensemble` gồm `Linear SVM + Logistic Regression + BiLSTM + TextCNN` qua FastAPI).
+Xem tham số bằng `python -B -m experiments.tfidf_vocab_sweep --help`. Các mô-đun tạo kết quả có thể huấn luyện hoặc ghi tệp và cần giao thức cùng dữ liệu riêng. Giữ nguyên ID lượt chạy trong `experiments/runs/` và tên thư mục artifact để đọc đúng bằng chứng đã khóa.

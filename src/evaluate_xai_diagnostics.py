@@ -26,6 +26,11 @@ def run_xai_diagnostics(
     random_state: int = 42,
 ) -> dict:
     os.makedirs(results_dir, exist_ok=True)
+    csv_path = os.path.join(results_dir, "xai_declickbait_human_eval_50.csv")
+    summary_path = os.path.join(results_dir, "xai_declickbait_eval_summary.json")
+    for path in (csv_path, summary_path):
+        if os.path.lexists(path):
+            raise FileExistsError(f"Đã có bằng chứng XAI tại {path}. Chọn thư mục mới.")
     test_df = pd.read_csv(os.path.join(data_dir, "test.csv"), encoding="utf-8")
     cb_df = test_df[test_df["label_id"] == 1]
     sample_df = cb_df.sample(n=min(n_samples, len(cb_df)), random_state=random_state).reset_index(drop=True)
@@ -87,15 +92,14 @@ def run_xai_diagnostics(
         })
 
     out_df = pd.DataFrame(rows)
-    csv_path = os.path.join(results_dir, "xai_declickbait_human_eval_50.csv")
-    out_df.to_csv(csv_path, index=False, encoding="utf-8")
+    out_df.to_csv(csv_path, mode="x", index=False, encoding="utf-8")
 
     n_eval = len(out_df)
     summary = {
         "status": "AUTOMATIC_DIAGNOSTICS_ONLY_MANUAL_REVIEW_PENDING",
         "note": (
             "Số liệu dưới đây là các chỉ số chẩn đoán định lượng tự động đo trực tiếp từ mô hình "
-            "TF-IDF + Logistic Regression trên 50 mẫu Clickbait từ test.csv. "
+            f"TF-IDF + Logistic Regression trên {n_eval} mẫu Clickbait từ test.csv. "
             "Phần đánh giá thủ công độc lập của 2 thành viên (Cohen's Kappa) cần được thực hiện "
             "lại thủ công vào các cột PENDING_MANUAL_REVIEW trong xai_declickbait_human_eval_50.csv."
         ),
@@ -119,11 +123,10 @@ def run_xai_diagnostics(
         "examples_sample": rows[:5],
     }
 
-    summary_path = os.path.join(results_dir, "xai_declickbait_eval_summary.json")
-    with open(summary_path, "w", encoding="utf-8") as f:
+    with open(summary_path, "x", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
 
-    print(f"[XAI DIAGNOSTICS] Đã xuất chẩn đoán tự động 50 mẫu: {summary['automated_diagnostics']}")
+    print(f"[XAI DIAGNOSTICS] Đã xuất chẩn đoán tự động {n_eval} mẫu: {summary['automated_diagnostics']}")
     return summary
 
 

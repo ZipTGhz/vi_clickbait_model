@@ -1,812 +1,591 @@
-/**
- * Content Script — Anti-Clickbait VN
- * Thực thi Tầng 1 (In-Page Ambient Badges & Hovercard) và Tầng 2 (Reading Assistant)
- * trên các báo điện tử Việt Nam và trang thử nghiệm (/demo-news).
- */
-
+/* Owned badges and reading assistance. The host's article content stays in place. */
 (() => {
+  "use strict";
   if (window.__VN_ACB_INITIALIZED__) return;
   window.__VN_ACB_INITIALIZED__ = true;
-  document.documentElement.dataset.vnAcbActive = "1";
+  if ((["localhost","127.0.0.1"].includes(location.hostname) && location.pathname==="/demo-news")
+      || (location.protocol==="file:" && location.pathname.endsWith("/demo_news.html"))) {
+    document.documentElement.dataset.vnAcbActive = "1";
+  }
+  const C = ClickbaitContract, P = ClickbaitPresentation, Articles = ClickbaitArticles;
+  const HOST = location.hostname;
+  const OWNED = "[data-vn-acb-owned]";
+  const SETTING_KEYS = Object.keys(C.SETTINGS);
+  let rawSettings = {}, settings = C.normalizeSettings();
+  let generation = 0, timer, forcedScan = false, panel, leaveTimer;
+  let previousFingerprint = "", state = "idle", summary = {};
+  let session, expires, activeScan, checking = false;
+  const views = new Map(), nodeIds = new WeakMap(), revealed = new WeakMap(), minimized = new WeakSet();
+  const listeners = new Set();
+  let nextId = 0;
 
-  let currentSettings = {
-    enabled: true,
-    blurClickbait: false,
-    showHoverSummary: true,
-    showReadingAssistant: true,
-    sensitivity: 0.50,
-    whitelistedDomains: []
-  };
-
-  const pageArticlesMap = new Map();
-  let pageStats = {
-    domain: window.location.hostname.replace(/^www\./, "") || "localhost",
-    totalScanned: 0,
-    clickbaitCount: 0,
-    yellowCount: 0,
-    cleanCount: 0,
-    engineMode: "local_ml"
-  };
-
-  const supportsPopover =
-    typeof HTMLElement !== "undefined" &&
-    Object.hasOwn(HTMLElement.prototype, "popover");
-  const supportsAnchor =
-    typeof CSS !== "undefined" &&
-    typeof CSS.supports === "function" &&
-    CSS.supports("position-area: block-end");
-
-  let tooltipEl = null;
-  let tooltipHideTimer = null;
-  let activeAnchorEl = null;
-  let activeArticleId = null;
-  let readingPillEl = null;
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
+  function button(className,text,handler) {
+    const node = P.node("button",className,text);
+    node.type = "button";
+    node.addEventListener("click",handler);
     return node;
   }
 
-  function createSvgIcon(name, size = 14) {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("width", String(size));
-    svg.setAttribute("height", String(size));
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.5");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-    svg.setAttribute("aria-hidden", "true");
-
-    const paths = {
-      shield: [
-        "M12 2.5L4.5 5.5V11.2C4.5 16.1 7.7 20.5 12 21.8C16.3 20.5 19.5 16.1 19.5 11.2V5.5L12 2.5Z",
-        "M8.5 12.2H15.5"
-      ],
-      "pen-line": [
-        "M12 20h9",
-        "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"
-      ],
-      flag: [
-        "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",
-        "M4 22v-7"
-      ],
-      check: ["M20 6 9 17l-5-5"],
-      "rotate-ccw": [
-        "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
-        "M3 3v5h5"
-      ],
-      "chevron-down": ["M6 9l6 6 6-6"],
-      "chevron-up": ["M18 15l-6-6-6 6"]
-    };
-
-    for (const d of paths[name] || []) {
-      const p = document.createElementNS(ns, "path");
-      p.setAttribute("d", d);
-      svg.appendChild(p);
-    }
-    return svg;
+  function mark(node) {
+    node.dataset.vnAcbOwned = "";
+    return node;
   }
 
-  function formatBadgeLabel(pred) {
-    const pct = Math.round(Number(pred.prob_clickbait || 0) * 100);
-    if (pred.badge_level === "red") return `Giật tít · ${pct}%`;
-    if (pred.badge_level === "yellow") return `Chú ý · ${pct}%`;
-    return "Trung lập";
+  function inputKey(item) {
+    return JSON.stringify([item.title,item.lead,item.url,item.kind]);
   }
 
-  function formatVerdict(pred) {
-    if (pred.badge_level === "red") return "Giật tít cao";
-    if (pred.badge_level === "yellow") return "Có yếu tố gây tò mò";
-    return "Tiêu đề trung lập";
-  }
-
-  /**
-   * 1. HOVERCARD POPOVER DÙNG CHUNG TRÊN TRANG
-   */
-  function ensureTooltipElement() {
-    if (tooltipEl) return tooltipEl;
-
-    tooltipEl = document.createElement("div");
-    tooltipEl.id = "vn-acb-hovercard";
-    tooltipEl.className = "vn-acb-tooltip";
-    tooltipEl.setAttribute("role", "tooltip");
-    if (supportsPopover) {
-      tooltipEl.setAttribute("popover", "manual");
-    } else {
-      tooltipEl.style.display = "none";
-    }
-
-    tooltipEl.addEventListener("mouseenter", () => {
-      if (tooltipHideTimer) clearTimeout(tooltipHideTimer);
-    });
-    tooltipEl.addEventListener("mouseleave", () => {
-      hideTooltip();
-    });
-    tooltipEl.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        const trigger = activeAnchorEl;
-        hideTooltipNow();
-        if (trigger) trigger.focus();
-      }
-    });
-
-    document.body.appendChild(tooltipEl);
-    return tooltipEl;
-  }
-
-  function positionTooltipFallback(tt, anchorEl) {
-    const rect = anchorEl.getBoundingClientRect();
-    const ttWidth = 344;
-    const ttHeight = tt.offsetHeight || 220;
-
-    let left = rect.left;
-    if (left + ttWidth > window.innerWidth - 16) {
-      left = window.innerWidth - ttWidth - 16;
-    }
-    if (left < 12) left = 12;
-
-    let top = rect.bottom + 8;
-    if (top + ttHeight > window.innerHeight - 16) {
-      top = Math.max(12, rect.top - ttHeight - 8);
-    }
-
-    tt.style.inset = "auto";
-    tt.style.margin = "0";
-    tt.style.left = `${left}px`;
-    tt.style.top = `${top}px`;
-  }
-
-  function clearActiveAnchor() {
-    if (activeAnchorEl) {
-      activeAnchorEl.setAttribute("aria-expanded", "false");
-      if (supportsAnchor) {
-        activeAnchorEl.style.removeProperty("anchor-name");
-      }
-      activeAnchorEl = null;
-    }
-  }
-
-  function hideTooltipNow() {
-    if (tooltipHideTimer) {
-      clearTimeout(tooltipHideTimer);
-      tooltipHideTimer = null;
-    }
-    clearActiveAnchor();
-    if (!tooltipEl) return;
-
-    if (supportsPopover) {
-      try {
-        if (tooltipEl.matches(":popover-open")) {
-          tooltipEl.hidePopover();
-        }
-      } catch (_) {
-        // Bỏ qua nếu element đã bị gỡ khỏi DOM
-      }
-    } else {
-      tooltipEl.classList.remove("vn-acb-visible");
-      setTimeout(() => {
-        if (tooltipEl && !tooltipEl.classList.contains("vn-acb-visible")) {
-          tooltipEl.style.display = "none";
-        }
-      }, 180);
-    }
-  }
-
-  function hideTooltip() {
-    if (tooltipHideTimer) clearTimeout(tooltipHideTimer);
-    tooltipHideTimer = setTimeout(() => {
-      hideTooltipNow();
-    }, 180);
-  }
-
-  function renderTooltipContent(tt, item, pred) {
-    const level = ["red", "yellow", "green"].includes(pred.badge_level)
-      ? pred.badge_level
-      : "green";
-    const pct = Math.round(Number(pred.prob_clickbait || 0) * 100);
-    const ratio = Math.max(Number(pred.prob_clickbait || 0), 0.04);
-
-    tt.className = `vn-acb-tooltip vn-acb-level-${level}`;
-
-    const header = el("div", "vn-acb-tt-header");
-    const verdict = el("div", "vn-acb-tt-verdict");
-    verdict.append(
-      el("span", "vn-acb-dot"),
-      document.createTextNode(formatVerdict(pred))
-    );
-    header.append(verdict, el("span", "vn-acb-tt-score", `${pct}%`));
-
-    const meter = el("div", "vn-acb-tt-meter");
-    const fill = el("div", "vn-acb-tt-meter-fill");
-    fill.style.setProperty("--vn-acb-ratio", String(ratio));
-    meter.appendChild(fill);
-
-    const nodes = [header, meter];
-
-    const reasonsList = (pred.reasons_vi || []).slice(0, 2);
-    if (reasonsList.length > 0) {
-      const reasonsWrap = el("div", "vn-acb-tt-reasons");
-      for (const reason of reasonsList) {
-        reasonsWrap.appendChild(el("p", "vn-acb-tt-reason-item", reason));
-      }
-      nodes.push(reasonsWrap);
-    }
-
-    const triggers = pred.trigger_words || [];
-    const chipsWrap = el("div", "vn-acb-tt-chips");
-    if (triggers.length > 0) {
-      for (const trig of triggers) {
-        chipsWrap.appendChild(el("span", "vn-acb-tt-chip", trig.word));
-      }
-    } else {
-      chipsWrap.appendChild(
-        el("span", "vn-acb-tt-muted", "Không phát hiện từ khóa kích động")
-      );
-    }
-    nodes.push(chipsWrap);
-
-    const sapoBox = el("div", "vn-acb-tt-sapo");
-    const sapoText = el("div", "vn-acb-tt-sapo-text", pred.quick_summary || "");
-    sapoText.id = "vn-acb-tt-sapo-text";
-    sapoBox.append(
-      el("div", "vn-acb-tt-sapo-label", "Tóm tắt nội dung (Sapo)"),
-      sapoText
-    );
-    nodes.push(sapoBox);
-
-    const showDeclickbaitBtn =
-      (pred.is_clickbait || pred.badge_level === "yellow") &&
-      pred.declickbait_title &&
-      pred.declickbait_title !== item.originalTitle;
-
-    if (showDeclickbaitBtn) {
-      const actions = el("div", "vn-acb-tt-actions");
-
-      const neutralBtn = el("button", "vn-acb-tt-btn vn-acb-tt-btn-primary");
-      neutralBtn.type = "button";
-      neutralBtn.append(
-        createSvgIcon("pen-line", 14),
-        el("span", "", "Đổi tiêu đề trung lập")
-      );
-      neutralBtn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (item.titleEl) {
-          item.titleEl.textContent = pred.declickbait_title;
-          item.titleEl.classList.add("vn-acb-rewritten");
-          item.titleEl.classList.remove("vn-acb-blurred-title");
-          neutralBtn.replaceChildren(
-            createSvgIcon("check", 14),
-            el("span", "", "Đã đổi tiêu đề")
-          );
-          neutralBtn.disabled = true;
-        }
+  function collect() {
+    return Articles.collect(document,location).filter(item => item.kind !== "detail" || settings.showReadingAssistant)
+      .map(item => {
+        if (!nodeIds.has(item.titleEl)) nodeIds.set(item.titleEl,String(++nextId));
+        return {...item,id:nodeIds.get(item.titleEl)};
       });
+  }
 
-      const reportBtn = el("button", "vn-acb-tt-btn");
-      reportBtn.type = "button";
-      reportBtn.append(
-        createSvgIcon("flag", 14),
-        el("span", "", "Báo nhầm")
-      );
-      reportBtn.addEventListener("click", async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        reportBtn.disabled = true;
-        let ok = false;
-        try {
-          const resp = await chrome.runtime.sendMessage({
-            type: "SUBMIT_FEEDBACK",
-            payload: {
-              url: item.linkUrl || window.location.href,
-              title: item.originalTitle,
-              lead_paragraph: item.leadText || "",
-              predicted_label: pred.label,
-              user_suggested_label: pred.is_clickbait ? "non-clickbait" : "clickbait"
-            }
-          });
-          ok = Boolean(resp && resp.ok);
-        } catch (_) {
-          ok = false;
+  function fingerprint(items) {
+    return JSON.stringify(items.map(item => [item.id,inputKey(item)]));
+  }
+
+  function closePanel(restore = false) {
+    clearTimeout(leaveTimer);
+    if (!panel) return;
+    const {box,trigger,observer} = panel;
+    panel = null;
+    observer.disconnect();
+    box.remove();
+    trigger.setAttribute("aria-expanded","false");
+    trigger.removeAttribute("aria-controls");
+    if (restore && trigger.isConnected) trigger.focus({preventScroll:true});
+  }
+
+  function removeView(view) {
+    if (panel?.view === view) closePanel();
+    view.item.titleEl.classList.remove("vn-acb-blurred-title");
+    view.nodes.forEach(node => node.remove());
+  }
+
+  function clearViews() {
+    for (const view of views.values()) removeView(view);
+    views.clear();
+    previousFingerprint = "";
+  }
+
+  function positionPanel() {
+    if (!panel) return;
+    const {box,trigger} = panel;
+    const anchor = trigger.getBoundingClientRect();
+    const left = Math.max(8,Math.min(anchor.left,innerWidth-box.offsetWidth-8));
+    const below = anchor.bottom+6, above = anchor.top-box.offsetHeight-6;
+    const preferredTop = innerHeight-below >= box.offsetHeight || above < 8 ? below : above;
+    const top = Math.max(8,Math.min(preferredTop,innerHeight-box.offsetHeight-8));
+    box.style.left = left+"px";
+    box.style.top = top+"px";
+  }
+
+  function scheduleClose() {
+    clearTimeout(leaveTimer);
+    if (panel?.hover) {
+      leaveTimer = setTimeout(() => {
+        if (panel?.hover && !panel.box.matches(":hover") && !panel.trigger.matches(":hover")
+            && !panel.box.contains(document.activeElement)) closePanel();
+      },220);
+    }
+  }
+
+  function detailsPanel(view, trigger, hover = false) {
+    if (!canUse(view)) return;
+    if (panel?.view === view && panel.trigger === trigger) {
+      if (!hover) {
+        if (!panel.hover) closePanel(true);
+        else {
+          panel.hover = false;
+          panel.box.querySelector("button").focus({preventScroll:true});
         }
-        if (ok) {
-          reportBtn.replaceChildren(
-            createSvgIcon("check", 14),
-            el("span", "", "Đã gửi")
-          );
+      }
+      return;
+    }
+    closePanel();
+    const level = C.level(view.pred);
+    const box = mark(P.node("section","vn-acb-tooltip vn-acb-tooltip-level-"+level+" vn-acb-visible"));
+    box.id = "vn-acb-explanation-"+view.item.id;
+    box.tabIndex = -1;
+    box.setAttribute("aria-label","Giải thích cảnh báo tiêu đề");
+    box.setAttribute("role","region");
+    box.addEventListener("mouseenter",() => clearTimeout(leaveTimer));
+    box.addEventListener("mouseleave",scheduleClose);
+    const close = button("vn-acb-tt-close","✕",() => closePanel(!panel?.hover));
+    close.setAttribute("aria-label","Đóng");
+    close.title = "Đóng (Esc)";
+    const rendered = P.renderPrediction(box,view.pred,{showMeter:true,closeButton:close,showEscHint:true});
+
+    const actions = P.node("div","vn-acb-card-actions");
+    if (view.pred.input_mode === "masked" && C.allowedNewsURL(view.item.url)) {
+      const fetchSapo = button("vn-acb-tt-btn","Đọc sapo từ URL",async () => {
+        fetchSapo.disabled = true;
+        fetchSapo.textContent = "Đang đọc URL…";
+        const reply = await C.sendRuntime({type:C.PREDICT.analyze,url:view.item.url},C.predictionTimeout(settings)+12_000);
+        if (views.get(view.item.id) !== view || panel?.box !== box || !box.isConnected) return;
+        const fromUrl = P.node("div","vn-acb-card-url");
+        fromUrl.setAttribute("role","status");
+        fromUrl.append(P.node("strong",null,"Phân tích riêng nội dung từ URL"));
+        if (C.replyResult(reply,settings) && reply.session.epoch === session?.epoch) {
+          acceptSession(reply.session);
+          P.renderPrediction(fromUrl,reply.result,{showTitle:true});
+        } else if (reply?.code === "unsupported_url" || reply?.code === "invalid_input") {
+          fromUrl.append(P.node("p",null,reply.error));
         } else {
-          reportBtn.disabled = false;
-          reportBtn.replaceChildren(
-            createSvgIcon("flag", 14),
-            el("span", "", "Lỗi gửi (Offline)")
-          );
+          unavailable(reply?.ok ? "invalid_response" : reply?.code || "connection",reply?.error);
+          return;
         }
+        actions.before(fromUrl);
+        fetchSapo.remove();
+        close.focus({preventScroll:true});
       });
-
-      actions.append(neutralBtn, reportBtn);
-      nodes.push(actions);
+      actions.append(fetchSapo);
     }
-
-    tt.replaceChildren(...nodes);
+    const feedbackStatus = P.node("span","vn-acb-feedback-status");
+    feedbackStatus.setAttribute("role","status");
+    const feedback = button("vn-acb-tt-btn","Báo nhầm",async () => {
+      feedback.disabled = true;
+      feedbackStatus.textContent = "Đang gửi…";
+      let reply;
+      try {
+        reply = await chrome.runtime.sendMessage({type:"SUBMIT_FEEDBACK",payload:{
+          url:view.item.url,title:view.item.title,lead_paragraph:view.item.lead,
+          predicted_label:view.pred.label,user_suggested_label:view.pred.is_clickbait ? "non-clickbait" : "clickbait"
+        }});
+      } catch { /* The same retry state covers a closed or disconnected worker. */ }
+      feedbackStatus.textContent = reply?.ok ? "Đã gửi phản hồi" : "Gửi thất bại. Thử lại.";
+      feedback.disabled = Boolean(reply?.ok);
+    });
+    feedback.setAttribute("aria-label","Báo nhầm phân loại cho backend local");
+    if (C.validDecision(view.pred)) actions.append(feedback,feedbackStatus);
+    const techDetails = rendered?.querySelector(".vn-acb-result-tech");
+    if (actions.childNodes.length) {
+      if (techDetails) techDetails.before(actions);
+      else box.append(actions);
+    }
+    const observer = new ResizeObserver(positionPanel);
+    panel = {view,trigger,box,hover,observer};
+    trigger.setAttribute("aria-expanded","true");
+    trigger.setAttribute("aria-controls",box.id);
+    document.body.append(box);
+    observer.observe(box);
+    positionPanel();
+    if (!hover) box.focus({preventScroll:true});
   }
 
-  async function showTooltipForArticle(articleId, anchorEl) {
-    if (!currentSettings.showHoverSummary) return;
-    const item = pageArticlesMap.get(articleId);
-    if (!item || !item.prediction) return;
-
-    if (tooltipHideTimer) {
-      clearTimeout(tooltipHideTimer);
-      tooltipHideTimer = null;
-    }
-
-    const tt = ensureTooltipElement();
-    activeArticleId = articleId;
-    renderTooltipContent(tt, item, item.prediction);
-
-    clearActiveAnchor();
-    activeAnchorEl = anchorEl;
-    activeAnchorEl.setAttribute("aria-expanded", "true");
-
-    if (supportsAnchor && supportsPopover) {
-      anchorEl.style.setProperty("anchor-name", "--vn-acb-anchor");
-    }
-
-    if (supportsPopover) {
-      try {
-        if (!tt.matches(":popover-open")) {
-          tt.showPopover();
-        }
-      } catch (_) {
-        // Fallback nếu phần tử chưa gắn vào document
-      }
-      if (!supportsAnchor) {
-        positionTooltipFallback(tt, anchorEl);
-      }
-    } else {
-      tt.style.display = "block";
-      positionTooltipFallback(tt, anchorEl);
-      requestAnimationFrame(() => tt.classList.add("vn-acb-visible"));
-    }
-
-    if (
-      (!item.leadText || item.leadText.length < 15) &&
-      item.linkUrl &&
-      item.linkUrl.startsWith("http") &&
-      !item.sapoFetched
-    ) {
-      item.sapoFetched = true;
-      const sapoEl = tt.querySelector("#vn-acb-tt-sapo-text");
-      if (sapoEl) {
-        sapoEl.textContent = "Đang trích xuất Sapo từ bài viết...";
-      }
-      try {
-        const resp = await chrome.runtime.sendMessage({
-          type: "FETCH_ARTICLE_SAPO",
-          url: item.linkUrl,
-          title: item.originalTitle
+  function render(item,pred,stage,code,error,backendInstance) {
+    const key = JSON.stringify([inputKey(item),pred?.score,pred?.effective_threshold,
+      pred?.effective_model,pred?.model_version,pred?.threshold_source,pred?.preprocessing_version,
+      backendInstance,stage,code,error,settings.blurClickbait,settings.showHoverSummary]);
+    const existing = views.get(item.id);
+    const placement = item.placement || item.titleEl;
+    if (existing?.key === key && existing.nodes[0].previousElementSibling === placement) return;
+    if (existing) removeView(existing);
+    const view = {item,pred,key,nodes:[]};
+    views.set(item.id,view);
+    const text = pred ? P.badgeLabel(pred) : stage === "pending" ? "Đang phân tích…" : "Chưa phân loại";
+    const level = pred ? C.level(pred) : stage;
+    const tagClass = "vn-acb-badge vn-acb-badge-"+level;
+    const tag = mark(pred ? button(tagClass,text,event => detailsPanel(view,event.currentTarget))
+      : P.node("span",tagClass,text));
+    if (pred) {
+      tag.prepend(P.node("span","vn-acb-dot"));
+      tag.setAttribute("aria-label",text+". "+pred.effective_model+". Điểm phân loại chưa hiệu chỉnh. "+C.verdict(pred));
+      tag.setAttribute("aria-expanded","false");
+      if (settings.showHoverSummary) {
+        tag.addEventListener("mouseenter",() => {
+          clearTimeout(leaveTimer);
+          if (!panel || panel.hover) detailsPanel(view,tag,true);
         });
-        if (activeArticleId !== articleId) return;
-        if (resp && resp.ok && resp.result) {
-          item.prediction = resp.result;
-          item.leadText = resp.result.quick_summary;
-          renderTooltipContent(tt, item, resp.result);
-        } else {
-          const currentSapoEl = document.getElementById("vn-acb-tt-sapo-text");
-          if (currentSapoEl) {
-            currentSapoEl.textContent = item.prediction.quick_summary || "";
-          }
-        }
-      } catch (_) {
-        if (activeArticleId === articleId) {
-          const currentSapoEl = document.getElementById("vn-acb-tt-sapo-text");
-          if (currentSapoEl) {
-            currentSapoEl.textContent = item.prediction.quick_summary || "";
-          }
-        }
+        tag.addEventListener("mouseleave",scheduleClose);
       }
+    } else if (error) {
+      tag.title = error;
     }
-  }
+    placement.insertAdjacentElement("afterend",tag);
+    view.nodes.push(tag);
 
-  /**
-   * 2. THU THẬP CÁC BÀI BÁO TRÊN TRANG CHỦ / CHUYÊN MỤC (TẦNG 1)
-   */
-  function collectArticleElements() {
-    const candidates = [];
-    const seenTitleNodes = new Set();
-
-    const headlineLinks = document.querySelectorAll(
-      "[data-acb-title], h1 a, h2 a, h3 a, h4 a, .title-news a, .article-title a, .story__heading a, .knswli-title a, a.title, a.tit, a.post-title, a.article-title, .title a, .tit a"
-    );
-
-    headlineLinks.forEach((linkEl) => {
-      if (seenTitleNodes.has(linkEl)) return;
-      if (linkEl.closest(".vn-acb-reading-pill") || linkEl.closest(".vn-acb-tooltip")) return;
-
-      const text = (linkEl.textContent || "").replace(/\s+/g, " ").trim();
-      if (text.length < 26 || text.split(/\s+/).length < 6) return;
-
-      seenTitleNodes.add(linkEl);
-
-      const card =
-        linkEl.closest("[data-acb-article], article, .item-news, .box-category-item, .knswli, .news-item, .story, .news, .item, li, .card") ||
-        linkEl.parentElement?.parentElement;
-
-      let leadText = "";
-      if (card) {
-        const sapoAttr = card.getAttribute("data-acb-sapo");
-        if (sapoAttr) {
-          leadText = sapoAttr.trim();
-        } else {
-          const descEl = card.querySelector(
-            "[data-acb-sapo], .description, .sapo, .summary, .article-excerpt, .knswli-sapo, .story__summary, p"
-          );
-          if (descEl && descEl !== linkEl && !descEl.contains(linkEl)) {
-            leadText = (descEl.textContent || "").replace(/\s+/g, " ").trim();
-          }
-        }
-      }
-
-      candidates.push({
-        titleEl: linkEl,
-        containerEl: linkEl.parentElement || linkEl,
-        originalTitle: text,
-        leadText,
-        linkUrl: linkEl.href || ""
-      });
-    });
-
-    return candidates.slice(0, 60);
-  }
-
-  /**
-   * 3. QUÉT VÀ GẮN NHÃN TÍN HIỆU (TẦNG 1) VỚI rAF BATCHING
-   */
-  function renderBadgeForItem(item, pred) {
-    const level = ["red", "yellow", "green"].includes(pred.badge_level)
-      ? pred.badge_level
-      : "green";
-
-    const badge = document.createElement("button");
-    badge.type = "button";
-    badge.className = `vn-acb-badge vn-acb-badge-${level}`;
-    badge.setAttribute("aria-expanded", "false");
-    badge.setAttribute("aria-label", `Mức độ giật tít: ${formatBadgeLabel(pred)}`);
-
-    badge.append(
-      el("span", "vn-acb-dot"),
-      el("span", "", formatBadgeLabel(pred))
-    );
-
-    if (currentSettings.blurClickbait && pred.is_clickbait) {
+    if (pred && settings.blurClickbait && pred.is_clickbait && revealed.get(item.titleEl) !== inputKey(item)) {
       item.titleEl.classList.add("vn-acb-blurred-title");
+      const show = mark(button("vn-acb-badge vn-acb-reveal","Xem lại tiêu đề",() => {
+        revealed.set(item.titleEl,inputKey(item));
+        item.titleEl.classList.remove("vn-acb-blurred-title");
+        show.remove();
+        item.titleEl.focus();
+        if (document.activeElement !== item.titleEl) tag.focus();
+      }));
+      tag.insertAdjacentElement("afterend",show);
+      view.nodes.push(show);
     }
 
-    badge.addEventListener("mouseenter", () => {
-      void showTooltipForArticle(item.id, badge);
-    });
-    badge.addEventListener("focus", () => {
-      void showTooltipForArticle(item.id, badge);
-    });
-    badge.addEventListener("mouseleave", () => {
-      hideTooltip();
-    });
-    badge.addEventListener("blur", (event) => {
-      if (tooltipEl && event.relatedTarget && tooltipEl.contains(event.relatedTarget)) {
-        return;
-      }
-      hideTooltip();
-    });
-    badge.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      void showTooltipForArticle(item.id, badge);
-    });
-    badge.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        hideTooltipNow();
-      }
-    });
-
-    const insertTarget = item.titleEl.closest("a") || item.titleEl;
-    insertTarget.insertAdjacentElement("afterend", badge);
-    item.badgeEl = badge;
-  }
-
-  async function scanAndAnnotatePage() {
-    hideTooltipNow();
-    document.querySelectorAll(".vn-acb-badge").forEach(node => node.remove());
-    document.querySelectorAll(".vn-acb-blurred-title").forEach(node => {
-      node.classList.remove("vn-acb-blurred-title");
-    });
-    pageArticlesMap.clear();
-
-    if (!currentSettings.enabled) return;
-    const domain = window.location.hostname.replace(/^www\./, "");
-    if ((currentSettings.whitelistedDomains || []).includes(domain)) return;
-
-    const articles = collectArticleElements();
-    if (articles.length === 0) return;
-
-    const batchPayload = [];
-    articles.forEach((art, idx) => {
-      const id = `acb_art_${idx}`;
-      pageArticlesMap.set(id, { ...art, id, prediction: null, badgeEl: null });
-      batchPayload.push({
-        id,
-        title: art.originalTitle,
-        lead_paragraph: art.leadText || ""
+    if (item.kind === "detail") {
+      const pill = mark(P.node("aside","vn-acb-reading-pill vn-acb-pill-level-"+level));
+      pill.setAttribute("aria-label","Trợ lý đọc bài");
+      const header = P.node("div","vn-acb-pill-header");
+      const title = P.node("div","vn-acb-pill-title-wrap");
+      const svgNS = "http://www.w3.org/2000/svg";
+      const shield = document.createElementNS(svgNS, "svg");
+      shield.setAttribute("class","vn-acb-pill-shield");
+      shield.setAttribute("width","15");
+      shield.setAttribute("height","15");
+      shield.setAttribute("viewBox","0 0 24 24");
+      shield.setAttribute("fill","none");
+      shield.setAttribute("stroke","currentColor");
+      shield.setAttribute("stroke-width","1.5");
+      shield.setAttribute("stroke-linecap","round");
+      shield.setAttribute("stroke-linejoin","round");
+      shield.setAttribute("aria-hidden","true");
+      const p1 = document.createElementNS(svgNS,"path");
+      p1.setAttribute("d","M12 2.5 4.5 5.5v5.7c0 4.9 3.2 9.3 7.5 10.6 4.3-1.3 7.5-5.7 7.5-10.6V5.5L12 2.5Z");
+      const p2 = document.createElementNS(svgNS,"path");
+      p2.setAttribute("d","M8.5 12.2h7");
+      p2.setAttribute("stroke","#e05a4f");
+      shield.append(p1,p2);
+      title.append(shield, document.createTextNode("Trợ lý đọc báo"));
+      const status = P.node("span","vn-acb-pill-status vn-acb-level-"+level);
+      status.append(P.node("span","vn-acb-dot"),document.createTextNode(text));
+      title.append(status);
+      const body = P.node("div","vn-acb-pill-body");
+      body.id = "vn-acb-reading-"+item.id;
+      const toggle = button("vn-acb-pill-min-btn","",() => {
+        if (minimized.has(item.titleEl)) minimized.delete(item.titleEl);
+        else minimized.add(item.titleEl);
+        if (panel?.view === view) closePanel();
+        syncMinimized();
       });
-    });
-
-    try {
-      const response = await chrome.runtime.sendMessage({
-        type: "PREDICT_BATCH",
-        items: batchPayload
-      });
-      if (!response || !response.ok || !response.results) return;
-
-      let cbCount = 0;
-      let yellowCount = 0;
-      let cleanCount = 0;
-
-      const BATCH_SIZE = 20;
-      for (let i = 0; i < response.results.length; i += BATCH_SIZE) {
-        const chunk = response.results.slice(i, i + BATCH_SIZE);
-        await new Promise((resolve) => {
-          requestAnimationFrame(() => {
-            for (const pred of chunk) {
-              const item = pageArticlesMap.get(pred.id);
-              if (!item) continue;
-              item.prediction = pred;
-
-              if (pred.badge_level === "red") cbCount++;
-              else if (pred.badge_level === "yellow") yellowCount++;
-              else cleanCount++;
-
-              renderBadgeForItem(item, pred);
-            }
-            resolve();
-          });
-        });
-        if (globalThis.scheduler?.yield) {
-          await globalThis.scheduler.yield();
-        }
+      function syncMinimized() {
+        body.hidden = minimized.has(item.titleEl);
+        pill.classList.toggle("vn-acb-minimized",body.hidden);
+        toggle.setAttribute("aria-expanded",String(!body.hidden));
+        toggle.setAttribute("aria-label",body.hidden ? "Mở trợ lý đọc báo" : "Thu gọn trợ lý đọc báo");
+        toggle.textContent = body.hidden ? "▴" : "▾";
       }
-
-      pageStats = {
-        domain: domain || "demo-news",
-        totalScanned: response.results.length,
-        clickbaitCount: cbCount,
-        yellowCount,
-        cleanCount,
-        engineMode: response.engine || "local_ml"
-      };
-    } catch (_) {
-      // Bỏ qua khi context bị hủy
+      toggle.setAttribute("aria-controls",body.id);
+      syncMinimized();
+      header.append(title,toggle);
+      pill.append(header,body);
+      if (pred) {
+        const modeTxt = pred.input_mode === "full" ? "Có sapo" : "Thiếu sapo";
+        const threshTxt = Number.isFinite(pred.effective_threshold)
+          ? " · Ngưỡng " + P.format(pred.effective_threshold, 2)
+          : " · Chưa có ngưỡng";
+        body.append(P.node("p","vn-acb-pill-meta",pred.effective_model + " · " + modeTxt + threshTxt));
+        const actions = P.node("div","vn-acb-pill-actions");
+        const open = button("vn-acb-pill-btn",C.xaiEvidence(pred) ? "Xem giải thích XAI" : "Xem phân tích",
+          event => detailsPanel(view,event.currentTarget));
+        open.setAttribute("aria-expanded","false");
+        actions.append(open);
+        body.append(actions);
+      } else if (stage === "pending") {
+        const bar = P.node("div","vn-acb-pill-loading-bar");
+        bar.append(P.node("span","vn-acb-pill-loading-fill"));
+        body.append(P.node("p","vn-acb-pill-meta","Đang phân tích bài viết bằng mô hình local…"), bar);
+      } else if (error) {
+        body.append(P.node("p","vn-acb-pill-meta",error));
+      }
+      document.body.append(pill);
+      view.nodes.push(pill);
     }
   }
 
-  /**
-   * 4. TẦNG 2: TRỢ LÝ ĐỌC BÀI CHI TIẾT (READING ASSISTANT)
-   */
-  async function initReadingAssistantIfDetailPage() {
-    if (readingPillEl) {
-      readingPillEl.remove();
-      readingPillEl = null;
-    }
-    if (!currentSettings.enabled || !currentSettings.showReadingAssistant) return;
-    const domain = window.location.hostname.replace(/^www\./, "");
-    if ((currentSettings.whitelistedDomains || []).includes(domain)) return;
-
-    const h1El = document.querySelector(
-      "[data-acb-detail-title], h1.title-detail, h1.article-title, h1.the-article-title, h1.kbwc-title, h1.detail-title, h1"
-    );
-    const sapoEl = document.querySelector(
-      "[data-acb-detail-sapo], p.description, h2.sapo, div.sapo, h2.detail-sapo, .singular-sapo, .article-sapo, .summary, .cms-desc"
-    );
-
-    if (!h1El || (!h1El.hasAttribute("data-acb-detail-title") && h1El.querySelector("a"))) return;
-    const titleText = (h1El.textContent || "").replace(/\s+/g, " ").trim();
-    if (titleText.length < 20) return;
-    const leadText = sapoEl ? (sapoEl.textContent || "").replace(/\s+/g, " ").trim() : "";
-
-    try {
-      const resp = await chrome.runtime.sendMessage({
-        type: "PREDICT_SINGLE",
-        title: titleText,
-        lead_paragraph: leadText
-      });
-      if (!resp || !resp.ok || !resp.result) return;
-      renderReadingPill(h1El, titleText, leadText, resp.result);
-    } catch (_) {
-      // Bỏ qua khi không kết nối được service worker
+  function updateSummary(items,results,error,code,metrics) {
+    const count = results.filter(result => result.is_clickbait).length;
+    const yellowCount = results.filter(result => C.level(result) === "yellow").length;
+    const scoreOnlyCount = results.filter(C.scoreOnly).length;
+    summary = {domain:HOST,totalFound:items.length,totalScanned:results.length,clickbaitCount:count,
+      cleanCount:results.length-count-scoreOnlyCount,scoreOnlyCount,yellowCount,error,code,state,
+      modelId:settings.modelId,engineMode:error ? "unavailable" : results.length ? C.engine(settings) : "idle",metrics};
+    void chrome.runtime.sendMessage({type:"PAGE_SUMMARY_CHANGED"}).catch(() => {});
+    if (state !== "pending") {
+      for (const listener of listeners) {
+        if (listener.generation > generation) continue;
+        listeners.delete(listener);
+        listener.respond({ok:true,pageStats:summary});
+      }
     }
   }
 
-  function renderReadingPill(h1El, originalTitle, leadText, pred) {
-    if (readingPillEl) readingPillEl.remove();
-
-    const level = ["red", "yellow", "green"].includes(pred.badge_level)
-      ? pred.badge_level
-      : "green";
-
-    const pill = document.createElement("aside");
-    pill.className = "vn-acb-reading-pill";
-    pill.setAttribute("aria-label", "Trợ lý đọc báo");
-
-    const header = el("div", "vn-acb-pill-header");
-    const titleWrap = el("div", "vn-acb-pill-title-wrap");
-    const statusBadge = el("span", `vn-acb-pill-status vn-acb-level-${level}`);
-    statusBadge.append(
-      el("span", "vn-acb-dot"),
-      el("span", "", formatBadgeLabel(pred))
-    );
-    titleWrap.append(
-      createSvgIcon("shield", 16),
-      el("span", "", "Trợ lý đọc báo"),
-      statusBadge
-    );
-
-    const minBtn = el("button", "vn-acb-pill-min-btn");
-    minBtn.type = "button";
-    minBtn.setAttribute("aria-expanded", "true");
-    minBtn.setAttribute("aria-label", "Thu gọn trợ lý đọc báo");
-    minBtn.appendChild(createSvgIcon("chevron-down", 16));
-
-    header.append(titleWrap, minBtn);
-
-    const bodyEl = el("div", "vn-acb-pill-body");
-    const reasonText = (pred.reasons_vi && pred.reasons_vi[0]) || "";
-    if (reasonText) {
-      bodyEl.appendChild(el("p", "vn-acb-pill-reason", reasonText));
-    }
-
-    if (pred.is_clickbait && pred.declickbait_title) {
-      const rewriteBox = el("div", "vn-acb-pill-rewrite");
-      rewriteBox.append(
-        el("span", "vn-acb-pill-rewrite-label", "Tiêu đề trung lập sát nội dung"),
-        el("span", "vn-acb-pill-rewrite-text", pred.declickbait_title)
-      );
-      bodyEl.appendChild(rewriteBox);
-    }
-
-    const actions = el("div", "vn-acb-pill-actions");
-    let isReplaced = false;
-
-    if (pred.is_clickbait && pred.declickbait_title) {
-      const declickBtn = el("button", "vn-acb-pill-btn vn-acb-primary");
-      declickBtn.type = "button";
-      declickBtn.append(
-        createSvgIcon("pen-line", 14),
-        el("span", "", "Đổi tiêu đề bài")
-      );
-      declickBtn.addEventListener("click", () => {
-        if (!isReplaced) {
-          h1El.textContent = pred.declickbait_title;
-          h1El.classList.add("vn-acb-rewritten");
-          declickBtn.replaceChildren(
-            createSvgIcon("rotate-ccw", 14),
-            el("span", "", "Khôi phục tiêu đề gốc")
-          );
-          isReplaced = true;
-        } else {
-          h1El.textContent = originalTitle;
-          h1El.classList.remove("vn-acb-rewritten");
-          declickBtn.replaceChildren(
-            createSvgIcon("pen-line", 14),
-            el("span", "", "Đổi tiêu đề bài")
-          );
-          isReplaced = false;
-        }
-      });
-      actions.appendChild(declickBtn);
-    }
-
-    const fbBtn = el("button", "vn-acb-pill-btn");
-    fbBtn.type = "button";
-    fbBtn.append(
-      createSvgIcon("flag", 14),
-      el("span", "", "Báo nhầm")
-    );
-    fbBtn.addEventListener("click", async () => {
-      fbBtn.disabled = true;
-      let ok = false;
-      try {
-        const resp = await chrome.runtime.sendMessage({
-          type: "SUBMIT_FEEDBACK",
-          payload: {
-            url: window.location.href,
-            title: originalTitle,
-            lead_paragraph: leadText,
-            predicted_label: pred.label,
-            user_suggested_label: pred.is_clickbait ? "non-clickbait" : "clickbait"
-          }
-        });
-        ok = Boolean(resp && resp.ok);
-      } catch (_) {
-        ok = false;
-      }
-      if (ok) {
-        fbBtn.replaceChildren(
-          createSvgIcon("check", 14),
-          el("span", "", "Đã gửi phản hồi")
-        );
-      } else {
-        fbBtn.disabled = false;
-        fbBtn.replaceChildren(
-          createSvgIcon("flag", 14),
-          el("span", "", "Lỗi gửi (Offline)")
-        );
-      }
-    });
-    actions.appendChild(fbBtn);
-
-    bodyEl.appendChild(actions);
-    pill.append(header, bodyEl);
-    document.body.appendChild(pill);
-    readingPillEl = pill;
-
-    function toggleMinimize() {
-      const minimized = pill.classList.toggle("vn-acb-minimized");
-      bodyEl.hidden = minimized;
-      minBtn.setAttribute("aria-expanded", String(!minimized));
-      minBtn.setAttribute(
-        "aria-label",
-        minimized ? "Mở rộng trợ lý đọc báo" : "Thu gọn trợ lý đọc báo"
-      );
-      minBtn.replaceChildren(createSvgIcon(minimized ? "chevron-up" : "chevron-down", 16));
-    }
-
-    minBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleMinimize();
-    });
-
-    pill.addEventListener("click", () => {
-      if (pill.classList.contains("vn-acb-minimized")) {
-        toggleMinimize();
-      }
-    });
+  async function clearToolbarBadge(expiredCheckedAt) {
+    try { await chrome.runtime.sendMessage({type:"CLEAR_TAB_BADGE",expiredCheckedAt}); }
+    catch { /* The worker may have been reloaded. */ }
   }
 
-  /**
-   * 5. LẮNG NGHE LỆNH TỪ POPUP (TẦNG 3) & KHỞI ĐỘNG
-   */
-  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (msg.type === "GET_PAGE_SUMMARY") {
-      sendResponse({ ok: true, pageStats });
-      return false;
-    } else if (msg.type === "SETTINGS_UPDATED") {
-      currentSettings = { ...currentSettings, ...msg.settings };
-      (async () => {
-        await scanAndAnnotatePage();
-        await initReadingAssistantIfDetailPage();
-        sendResponse({ ok: true, pageStats });
-      })();
-      return true;
+  function resetSession() {
+    session = null;
+    clearTimeout(expires);
+    expires = undefined;
+    document.documentElement.removeAttribute("data-vn-acb-blur");
+  }
+
+  function sameSession(left,right) {
+    return left.epoch === right.epoch && C.identity(left.model,settings) === C.identity(right.model,settings);
+  }
+
+  function acceptSession(verified) {
+    if (session && !sameSession(session,verified)) clearViews();
+    else if (session && session.checkedAt > verified.checkedAt) return;
+    session = verified;
+    clearTimeout(expires);
+    expires = setTimeout(() => expireSession(verified),C.SESSION_TTL_MS-(Date.now()-verified.checkedAt));
+  }
+
+  function expireSession(lease = session) {
+    if (!lease || lease !== session) return;
+    if (activeScan !== generation) {
+      unavailable("connection");
+      return;
+    }
+    if (expires === undefined) return;
+    clearTimeout(expires);
+    expires = undefined;
+    // Withdraw old results while the generation waits for its own bounded, verified reply.
+    document.documentElement.removeAttribute("data-vn-acb-blur");
+    clearViews();
+    const items = collect();
+    for (const item of items) render(item,null,"pending");
+    void clearToolbarBadge(lease.checkedAt);
+    updateSummary(items,[],null,null,{});
+  }
+
+  function unavailable(code,error = C.MESSAGES[code] || C.MESSAGES.backend_error,items = collect()) {
+    resetSession();
+    if (state === "unavailable" && summary.code === code && fingerprint(items) === previousFingerprint) return;
+    generation++;
+    clearViews();
+    previousFingerprint = fingerprint(items);
+    for (const item of items) render(item,null,"unavailable",code,error);
+    state = "unavailable";
+    void clearToolbarBadge();
+    updateSummary(items,[],error,code,{});
+  }
+
+  function canUse(view) {
+    if (views.get(view.item.id) !== view || !view.pred) return false;
+    if (!chrome.runtime?.id) unavailable("connection");
+    else if (C.validSession(session,settings)) return true;
+    else expireSession();
+    return false;
+  }
+
+  async function verifyBackend() {
+    if (checking || document.hidden || !C.enabledFor(settings,HOST)) return;
+    if (state === "ready" && !summary.totalFound) return;
+    if (!chrome.runtime?.id) {
+      unavailable("connection");
+      return;
+    }
+    checking = true;
+    const revision = generation;
+    const reply = await C.sendRuntime({type:"CHECK_BACKEND"},3_000);
+    checking = false;
+    if (revision !== generation) return;
+    if (!C.verifiedReply(reply,settings) || reply.online !== true) {
+      if (reply?.code === "settings_changed") return;
+      unavailable(reply?.ok ? "invalid_response" : reply?.code || "connection",reply?.error);
+      return;
+    }
+    if (session && session.checkedAt > reply.session.checkedAt) return;
+    const model = C.selectedModel(reply.session.model,settings);
+    if (!model || model.status === "unavailable") {
+      unavailable("model_unavailable",model?.unavailable_reason || C.MESSAGES.model_unavailable);
+      return;
+    }
+    const hadSession = Boolean(session);
+    const changed = !hadSession || !sameSession(session,reply.session);
+    if (changed && hadSession) generation++;
+    acceptSession(reply.session);
+    if (state === "unavailable" || (changed && (hadSession || state !== "pending"))) schedule(true);
+  }
+
+  async function scan(force = false) {
+    const start = performance.now();
+    if (!C.enabledFor(settings,HOST)) {
+      generation++;
+      resetSession();
+      clearViews();
+      clearToolbarBadge();
+      state = "disabled";
+      updateSummary([],[],C.MESSAGES.disabled,"disabled",{});
+      return;
+    }
+    if (!force && state === "pending") return;
+    const items = collect();
+    const fingerprintNow = fingerprint(items);
+    const scanMs = performance.now()-start;
+    if (!force && fingerprintNow === previousFingerprint && state !== "idle") return;
+    previousFingerprint = fingerprintNow;
+    const expectedGeneration = ++generation;
+    const present = new Map(items.map(item => [item.id,item]));
+    for (const [id,view] of views) {
+      if (!present.has(id) || inputKey(present.get(id)) !== inputKey(view.item)) {
+        removeView(view);
+        views.delete(id);
+      }
+    }
+    if (!items.length) {
+      state = "ready";
+      clearToolbarBadge();
+      updateSummary([],[],null,null,{});
+      return;
+    }
+    state = "pending";
+    updateSummary(items,[],null,null,{});
+    for (const item of items) {
+      if (!views.has(item.id)) render(item,null,"pending");
+    }
+
+    activeScan = expectedGeneration;
+    const reply = await C.sendRuntime({type:C.PREDICT.batch,
+      items:items.map(item => ({id:item.id,title:item.title,lead_paragraph:item.lead}))},
+      5_000+Math.ceil(items.length/100)*C.predictionTimeout(settings));
+    if (activeScan === expectedGeneration) activeScan = undefined;
+    if (expectedGeneration !== generation) return;
+    if (reply?.code === "settings_changed") {
+      unavailable(reply.code,reply.error);
+      return;
+    }
+
+    if (!C.replyBatch(reply,settings,items) || (session && !sameSession(session,reply.session) &&
+        reply.session.checkedAt <= session.checkedAt)) {
+      unavailable(reply?.ok ? "invalid_response" : reply?.code || "connection",reply?.error);
+      return;
+    }
+    acceptSession(reply.session);
+    document.documentElement.toggleAttribute("data-vn-acb-blur",settings.blurClickbait);
+    previousFingerprint = fingerprintNow;
+    const results = reply.results;
+    const byId = new Map(results.map(result => [result.id,result]));
+    const current = collect();
+    const changed = fingerprint(current) !== fingerprintNow;
+    for (const item of current) {
+      const submitted = present.get(item.id);
+      if (submitted && inputKey(item) === inputKey(submitted)) {
+        render(item,byId.get(item.id),"ready",null,null,reply.backendInstance);
+      }
+    }
+    state = "ready";
+    const metrics = {scanMs,endToEndMs:performance.now()-start,...reply?.metrics};
+    updateSummary(items,results,null,null,metrics);
+    performance.measure("vn-acb-scan",{start,end:performance.now(),detail:{
+      found:items.length,classified:results.length,...metrics
+    }});
+    const measurements = performance.getEntriesByName("vn-acb-scan","measure");
+    if (measurements.length > 100) performance.clearMeasures("vn-acb-scan");
+    if (changed) schedule();
+  }
+
+  function schedule(force = false) {
+    forcedScan ||= force;
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      const force = forcedScan;
+      forcedScan = false;
+      void scan(force);
+    },140);
+  }
+
+  function owned(node) {
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return Boolean(el?.closest(OWNED));
+  }
+
+  function pageMutation(record) {
+    if (owned(record.target)) return false;
+    if (record.attributeName === "class") {
+      const siteClasses = value => (value || "").split(/\s+/).filter(name => name &&
+        name !== "vn-acb-blurred-title").join(" ");
+      return siteClasses(record.oldValue) !== siteClasses(record.target.getAttribute("class"));
+    }
+    if (record.type !== "childList") return true;
+    return [...record.addedNodes,...record.removedNodes].some(node => !owned(node));
+  }
+
+  chrome.storage.onChanged.addListener((changes,area) => {
+    if (area !== "local" || !SETTING_KEYS.some(key => Object.hasOwn(changes,key))) return;
+    for (const key of SETTING_KEYS) {
+      if (!changes[key]) continue;
+      if (changes[key].newValue === undefined) delete rawSettings[key];
+      else rawSettings[key] = changes[key].newValue;
+    }
+    const replacement = C.normalizeSettings(rawSettings);
+    if (SETTING_KEYS.every(key => JSON.stringify(replacement[key]) === JSON.stringify(settings[key]))) return;
+    generation++;
+    settings = replacement;
+    resetSession();
+    clearViews();
+    if (C.enabledFor(settings,HOST)) {
+      void clearToolbarBadge();
+      const items = collect();
+      state = "pending";
+      for (const item of items) render(item,null,"pending");
+      updateSummary(items,[],null,null,{});
+      schedule(true);
+    } else {
+      clearTimeout(timer);
+      timer = null;
+      forcedScan = false;
+      clearToolbarBadge();
+      state = "disabled";
+      updateSummary([],[],C.MESSAGES.disabled,"disabled",{});
+    }
+  });
+
+  chrome.runtime.onMessage.addListener((message,sender,respond) => {
+    if (message.type === "GET_PAGE_SUMMARY") {
+      if (session && !C.validSession(session,settings)) expireSession();
+      respond({ok:true,pageStats:{...summary,session:C.validSession(session,settings) ? session : null}});
+    }
+    if (message.type === "RESCAN") {
+      schedule(true);
+      if (message.waitForSummary) {
+        listeners.add({generation:generation+1,respond});
+        return true;
+      }
+      respond({ok:true});
     }
     return false;
   });
-
-  window.addEventListener("vn-acb-rescan", () => {
-    void scanAndAnnotatePage();
-    void initReadingAssistantIfDetailPage();
+  document.addEventListener("pointerdown",event => {
+    if (panel && !panel.box.contains(event.target) && !panel.trigger.contains(event.target)) closePanel();
+  });
+  document.addEventListener("keydown",event => {
+    if (event.key !== "Escape" || !panel) return;
+    if (panel.box.contains(event.target) || panel.trigger.contains(event.target)) {
+      event.preventDefault();
+      closePanel(true);
+    } else closePanel();
+  });
+  window.addEventListener("scroll",positionPanel,{passive:true});
+  window.addEventListener("resize",positionPanel,{passive:true});
+  window.addEventListener("vn-acb-rescan",() => schedule(false));
+  document.addEventListener("visibilitychange",() => {
+    if (!document.hidden) {
+      if (session && !C.validSession(session,settings)) expireSession();
+      void verifyBackend();
+    }
   });
 
   (async () => {
-    try {
-      const stored = await chrome.storage.local.get(null);
-      currentSettings = { ...currentSettings, ...stored };
-    } catch (_) {
-      // Dùng thiết lập mặc định
+    rawSettings = await chrome.storage.local.get(null).catch(() => ({}));
+    settings = C.normalizeSettings(rawSettings);
+    for (const node of document.querySelectorAll(OWNED+",.vn-acb-badge,.vn-acb-reading-pill,#vn-acb-hovercard")) node.remove();
+    for (const title of document.querySelectorAll(".vn-acb-blurred-title")) {
+      title.classList.remove("vn-acb-blurred-title");
     }
-    await scanAndAnnotatePage();
-    await initReadingAssistantIfDetailPage();
+    resetSession();
+    const observer = new MutationObserver(records => {
+      if (records.some(pageMutation)) schedule(false);
+    });
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
+      attributeFilter:["href","title","aria-label","data-acb-sapo","hidden","aria-hidden","class"]});
+    setInterval(() => {
+      if (!document.hidden && C.enabledFor(settings,HOST) && state === "ready" && summary.totalScanned) schedule(true);
+    },30_000);
+    setInterval(() => void verifyBackend(),C.HEALTH_POLL_MS);
+    void scan(true);
   })();
 })();

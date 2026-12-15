@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "VN Anti-Clickbait Shield — Lá chắn Tin Giật Tít",
   "short_name": "Anti-Clickbait VN",
-  "version": "1.0.0",
-  "description": "Tự động nhận diện, gắn nhãn cảnh báo (Xanh/Vàng/Đỏ), làm mờ tin giật tít câu view và tóm tắt nhanh nội dung thật trên báo điện tử Việt Nam.",
+  "version": "1.2.2",
+  "description": "Cảnh báo tiêu đề có dấu hiệu giật tít bằng model local và hiển thị thông tin dự đoán.",
   "permissions": [
     "storage"
   ],
@@ -26,7 +26,7 @@
     "http://localhost:7860/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "verified-worker.js"
   },
   "action": {
     "default_popup": "popup.html",
@@ -63,8 +63,16 @@
         "http://localhost:7860/demo-news*",
         "file:///*demo_news.html*"
       ],
-      "css": ["content.css"],
-      "js": ["content.js"],
+      "css": [
+        "presentation.css",
+        "content.css"
+      ],
+      "js": [
+        "contract.js",
+        "presentation.js",
+        "articles.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><title>Báo địa phương thử nghiệm</title>
+<body>
+<nav><h2><a href="https://vnexpress.net/thoi-su">Mục thời sự</a></h2></nav>
+<main>
+  <div data-acb-detail data-expected id="detail">
+    <h1 data-acb-detail-title>Quỹ mới công bố báo cáo quý</h1>
+    <p data-acb-detail-sapo>Đại diện quỹ thông báo số liệu tại cuộc họp sáng nay.</p>
+  </div>
+  <article data-acb-article data-expected id="explicit">
+    <h2><a href="#story-1">Bất ngờ với bí mật chưa ai từng biết!</a></h2>
+    <p class="sapo">Ban tổ chức công bố lịch tiếp nhận hồ sơ mới.</p>
+  </article>
+  <article data-acb-article data-expected id="empty-lead">
+    <h3><a href="#story-2">Cầu mới qua sông mở cửa ngày mai</a></h3>
+    <p class="sapo">&emsp;</p>
+  </article>
+  <div class="item-news" data-expected id="provider">
+    <h3 class="title-news"><a href="https://vnexpress.net/tin-quy-dau-tu-1234567.html?utm_source=fixture">Quỹ đầu tư công bố báo cáo mới</a></h3>
+    <p class="description">Kết quả được đại diện công bố vào sáng nay.</p>
+  </div>
+  <div class="box-category-item"><h3><a href="https://vnexpress.net/tin-quy-dau-tu-1234567.html?utm_medium=duplicate#related">Bản lặp của bài trên</a></h3></div>
+  <article class="story" data-expected id="attribute" data-acb-sapo="Bản tin từ phóng viên địa phương.">
+    <h3 class="story__heading"><a href="https://tuoitre.vn/duong-vao-ban-1234.htm">Hoàn thành đường vào bản</a></h3>
+    <div class="advertisement"><p class="description">Nội dung quảng cáo.</p></div>
+  </article>
+  <article class="item-news" data-ad><h3><a href="https://vnexpress.net/quang-cao.html">Quảng cáo có tiêu đề</a></h3></article>
+  <article class="item-news"><h3><a href="https://example.invalid/no">Ngoài miền báo</a></h3></article>
+  <article class="item-news"><h3><a href="https://vnexpress.net/tieu-de-rong.html">&emsp;</a></h3></article>
+  <article hidden><h3><a href="https://vnexpress.net/an.html">Đang bị ẩn</a></h3></article>
+  <h3><a href="https://vnexpress.net/tieu-de-giao-dien.html">Liên kết giao diện thiếu khung bài</a></h3>
+  <div id="ticker"></div><div id="dynamic"></div>
+</main>
+<script type="application/json" id="expected">{
+  "detail":{"title":"Quỹ mới công bố báo cáo quý","lead":"Đại diện quỹ thông báo số liệu tại cuộc họp sáng nay."},
+  "explicit":{"title":"Bất ngờ với bí mật chưa ai từng biết!","lead":"Ban tổ chức công bố lịch tiếp nhận hồ sơ mới."},
+  "empty-lead":{"title":"Cầu mới qua sông mở cửa ngày mai","lead":""},
+  "provider":{"title":"Quỹ đầu tư công bố báo cáo mới","lead":"Kết quả được đại diện công bố vào sáng nay."},
+  "attribute":{"title":"Hoàn thành đường vào bản","lead":"Bản tin từ phóng viên địa phương."}
+}</script>
+</body></html>

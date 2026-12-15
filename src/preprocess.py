@@ -89,15 +89,27 @@ TONE_NORM_MAP = {
 TONE_NORM_REGEX = re.compile(
     rf"(?:{'|'.join(re.escape(k) for k in TONE_NORM_MAP.keys())})(?![{LOWER_VN}{UPPER_VN}])"
 )
+LEGACY_PREPROCESSING = "legacy-v1"
+D04_PREPROCESSING = "d04-v2"
 
 
-def normalize_unicode_and_tone(text: str) -> str:
+def normalize_unicode_and_tone(text: str, *, version: str = D04_PREPROCESSING) -> str:
     """Đưa văn bản về chuẩn Unicode dựng sẵn (NFC) và chuẩn hóa kiểu gõ dấu tiếng Việt."""
+    if version not in (LEGACY_PREPROCESSING, D04_PREPROCESSING):
+        raise ValueError(f"Unknown preprocessing version: {version}")
     if not isinstance(text, str) or not text:
         return ""
     text = unicodedata.normalize("NFC", text)
-    text = TONE_NORM_REGEX.sub(lambda m: TONE_NORM_MAP[m.group(0)], text)
-    return text
+
+    def replace_tone(match):
+        syllable = match.group(0)
+        start = match.start()
+        if (version == D04_PREPROCESSING and syllable[0] in "uU"
+                and start > 0 and text[start - 1] in "qQ"):
+            return syllable
+        return TONE_NORM_MAP[syllable]
+
+    return TONE_NORM_REGEX.sub(replace_tone, text)
 
 
 def fix_vnexpress_glued_location(text: str) -> Tuple[str, bool]:
@@ -111,7 +123,6 @@ def fix_vnexpress_glued_location(text: str) -> Tuple[str, bool]:
     if not isinstance(text, str) or not text:
         return "", False
     text = unicodedata.normalize("NFC", text).strip()
-    # Kiểm tra trong 35 ký tự đầu có chứa từ khóa thương hiệu CamelCase hay không
     prefix_window = text[:35]
     if any(brand in prefix_window for brand in CAMEL_BRANDS):
         return text, False
@@ -147,36 +158,32 @@ def clean_whitespace_and_punctuation(text: str) -> str:
     """
     if not isinstance(text, str) or not text:
         return ""
-    # Thay thế các ký tự khoảng trắng đặc biệt (non-breaking space, tab, newline) bằng dấu cách chuẩn
     text = re.sub(r"[\r\n\t\u00a0\u200b]+", " ", text)
-    # Chuẩn hóa dấu ba chấm unicode (…) về ...
     text = text.replace("…", "...")
-    # Chuẩn hóa dấu ngoặc kép cong về ngoặc kép chuẩn để đồng nhất token
     text = text.replace("“", '"').replace("”", '"')
-    # Xóa khoảng trắng thừa liên tiếp
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
 
-def clean_title(title: str) -> str:
-    """Pipeline làm sạch hoàn chỉnh cho trường title (trước khi tách từ)."""
+def clean_title(title: str, *, version: str = LEGACY_PREPROCESSING) -> str:
+    """Làm sạch title. Mặc định tương thích với các mô hình dùng cách tiền xử lý cũ."""
     if pd.isna(title):
         return ""
     text = str(title)
     text, _ = remove_baomoi_source_suffix(text)
-    text = normalize_unicode_and_tone(text)
+    text = normalize_unicode_and_tone(text, version=version)
     text = clean_whitespace_and_punctuation(text)
     return text
 
 
-def clean_lead_paragraph(lead: str) -> str:
-    """Pipeline làm sạch hoàn chỉnh cho trường lead_paragraph (trước khi tách từ)."""
+def clean_lead_paragraph(lead: str, *, version: str = LEGACY_PREPROCESSING) -> str:
+    """Làm sạch sapo. Mặc định tương thích với các mô hình dùng cách tiền xử lý cũ."""
     if pd.isna(lead):
         return ""
     text = str(lead)
     text, _ = fix_vnexpress_glued_location(text)
     text = LEAD_SOURCE_PREFIX_PATTERN.sub("", text)
-    text = normalize_unicode_and_tone(text)
+    text = normalize_unicode_and_tone(text, version=version)
     text = clean_whitespace_and_punctuation(text)
     return text
 
@@ -193,6 +200,16 @@ def segment_vietnamese(text: str) -> str:
     elif HAS_UTS:
         return uts_word_tokenize(text, format="text")
     return text
+
+
+def prepare_article_text(title, lead, *, version: str):
+    """Tạo cùng đầu vào văn bản cho phép đo và suy diễn."""
+    title_clean = clean_title(title, version=version)
+    lead_clean = clean_lead_paragraph(lead, version=version)
+    title_seg = segment_vietnamese(title_clean)
+    lead_seg = segment_vietnamese(lead_clean)
+    combined = f"{title_seg} [SEP] {lead_seg}" if lead_seg else title_seg
+    return title_clean, lead_clean, title_seg, lead_seg, combined
 
 
 def extract_handcrafted_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -281,13 +298,11 @@ def run_preprocessing_pipeline(
     df = pd.read_csv(raw_csv_path, encoding="utf-8")
     print(f"[PREPROCESS] Đã đọc dữ liệu gốc: {df.shape[0]} mẫu, {df.shape[1]} cột.")
 
-    # 1. Kiểm tra & xử lý Missing Values
     missing_lead_ids = df[df["lead_paragraph"].isna()]["id"].tolist()
     print(f"[PREPROCESS] Số mẫu thiếu lead_paragraph: {len(missing_lead_ids)} -> IDs: {missing_lead_ids}")
     df["title"] = df["title"].fillna("")
     df["lead_paragraph"] = df["lead_paragraph"].fillna("")
 
-    # 2. Thu thập thống kê và 5 mẫu minh chứng trước & sau khi khử nhiễu đặc thù
     vne_examples = []
     vne_fixed_count = 0
     for idx, row in df.iterrows():
@@ -333,12 +348,10 @@ def run_preprocessing_pipeline(
         print(f"      SAU  : {ex['after']}")
     print("=" * 80)
 
-    # 3. Áp dụng làm sạch văn bản
     raw_total_samples = int(len(df))
     df["title_clean"] = df["title"].apply(clean_title)
     df["lead_clean"] = df["lead_paragraph"].apply(clean_lead_paragraph)
 
-    # 3b. Làm sạch trước khi chia tập theo yêu cầu phản biện:
     # - Loại bỏ 25 trang chuyên mục/bảng xếp hạng tĩnh bị cào nhầm (15 trang bóng đá Báo Mới -giai-dau-*.epi + 10 trang danh mục Thanh Niên)
     is_static_hub = df["publish_datetime"].isna() & (
         df["url"].fillna("").str.contains(r"-giai-dau-\d+\.epi$", regex=True)
@@ -411,29 +424,22 @@ def run_preprocessing_pipeline(
         f"({multi_clusters_count} cụm đa bài chứa {multi_articles_count} bài báo)."
     )
 
-    # 4. Tách từ tiếng Việt (Word Segmentation)
     print("[PREPROCESS] Đang tách từ tiếng Việt (Word Segmentation bằng PyVi)...")
     df["title_seg"] = df["title_clean"].apply(segment_vietnamese)
     df["lead_seg"] = df["lead_clean"].apply(segment_vietnamese)
 
-    # 5. Tạo đầu vào Option A và Option B
-    # Option A: Chỉ dùng Title
     df["input_option_a"] = df["title_seg"]
-    # Option B: Kết hợp Title + [SEP] + Lead Paragraph (nếu lead_seg rỗng thì chỉ lấy title_seg)
     df["input_option_b"] = df.apply(
         lambda r: f"{r['title_seg']} [SEP] {r['lead_seg']}" if r["lead_seg"].strip() else r["title_seg"],
         axis=1,
     )
 
-    # 6. Mã hóa nhãn nhị phân: clickbait = 1, non-clickbait = 0
     df["label_id"] = (df["label"].str.strip().str.lower() == "clickbait").astype(int)
 
-    # 7. Trích xuất các đặc trưng thủ công (Hand-crafted features)
     hc_features = extract_handcrafted_features(df)
     for col in hc_features.columns:
         df[col] = hc_features[col]
 
-    # Lưu 5 mẫu minh chứng tách từ tiếng Việt
     seg_examples = []
     for idx, row in df.head(5).iterrows():
         seg_examples.append({
@@ -455,12 +461,10 @@ def run_preprocessing_pipeline(
     val_df = df[np.isin(fold_assign, [14, 15, 16])].reset_index(drop=True)
     test_df = df[np.isin(fold_assign, [17, 18, 19])].reset_index(drop=True)
 
-    # Kiểm tra chéo 0% rò rỉ cụm giữa các tập
     assert len(set(train_df["group_id"]) & set(val_df["group_id"])) == 0
     assert len(set(train_df["group_id"]) & set(test_df["group_id"])) == 0
     assert len(set(val_df["group_id"]) & set(test_df["group_id"])) == 0
 
-    # Lưu ra đĩa
     df.to_csv(os.path.join(output_dir, "full_processed.csv"), index=False, encoding="utf-8")
     train_df.to_csv(os.path.join(output_dir, "train.csv"), index=False, encoding="utf-8")
     val_df.to_csv(os.path.join(output_dir, "val.csv"), index=False, encoding="utf-8")

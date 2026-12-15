@@ -5,7 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <title>Tin Việt 24/7 — Trang thử nghiệm Anti-Clickbait VN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="content.css" />
+  <script>
+    const demoAssets = location.protocol === "file:" ? "./" : "/demo-assets/";
+    const resultStyles = document.createElement("link");
+    resultStyles.rel = "stylesheet";
+    resultStyles.href = demoAssets + "presentation.css";
+    document.head.append(resultStyles);
+  </script>
   <style>
     @layer reset, tokens, base, components;
 
@@ -36,8 +46,13 @@
         --text-secondary-light: #574f45;
         --text-muted-light: #70675b;
         --accent-light: #b83227;
+        --focus-light: #2b5075;
         --sem-clean-light: #1e7a46;
         --sem-clean-bg-light: rgb(30 122 70 / 0.10);
+        --sem-caution-light: #9a6008;
+        --sem-caution-bg-light: rgb(154 96 8 / 0.12);
+        --sem-clickbait-light: #b83227;
+        --sem-clickbait-bg-light: rgb(184 50 39 / 0.11);
 
         --bg-page-dark: #161513;
         --bg-surface-dark: #1d1b18;
@@ -48,8 +63,13 @@
         --text-secondary-dark: #b6afa2;
         --text-muted-dark: #938c80;
         --accent-dark: #e05a4f;
+        --focus-dark: #7ca6d8;
         --sem-clean-dark: #4cc38a;
         --sem-clean-bg-dark: rgb(76 195 138 / 0.14);
+        --sem-caution-dark: #e5a93c;
+        --sem-caution-bg-dark: rgb(229 169 60 / 0.14);
+        --sem-clickbait-dark: #e05a4f;
+        --sem-clickbait-bg-dark: rgb(224 90 79 / 0.14);
 
         --bg-page: var(--bg-page-light);
         --bg-surface: var(--bg-surface-light);
@@ -60,8 +80,13 @@
         --text-secondary: var(--text-secondary-light);
         --text-muted: var(--text-muted-light);
         --accent: var(--accent-light);
+        --focus: var(--focus-light);
         --sem-clean: var(--sem-clean-light);
         --sem-clean-bg: var(--sem-clean-bg-light);
+        --sem-caution: var(--sem-caution-light);
+        --sem-caution-bg: var(--sem-caution-bg-light);
+        --sem-clickbait: var(--sem-clickbait-light);
+        --sem-clickbait-bg: var(--sem-clickbait-bg-light);
 
         --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
         accent-color: var(--accent);
@@ -79,8 +104,13 @@
           --text-secondary: var(--text-secondary-dark);
           --text-muted: var(--text-muted-dark);
           --accent: var(--accent-dark);
+          --focus: var(--focus-dark);
           --sem-clean: var(--sem-clean-dark);
           --sem-clean-bg: var(--sem-clean-bg-dark);
+          --sem-caution: var(--sem-caution-dark);
+          --sem-caution-bg: var(--sem-caution-bg-dark);
+          --sem-clickbait: var(--sem-clickbait-dark);
+          --sem-clickbait-bg: var(--sem-clickbait-bg-dark);
         }
       }
 
@@ -95,8 +125,13 @@
           --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
           --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
           --accent: light-dark(var(--accent-light), var(--accent-dark));
+          --focus: light-dark(var(--focus-light), var(--focus-dark));
           --sem-clean: light-dark(var(--sem-clean-light), var(--sem-clean-dark));
           --sem-clean-bg: light-dark(var(--sem-clean-bg-light), var(--sem-clean-bg-dark));
+          --sem-caution: light-dark(var(--sem-caution-light), var(--sem-caution-dark));
+          --sem-caution-bg: light-dark(var(--sem-caution-bg-light), var(--sem-caution-bg-dark));
+          --sem-clickbait: light-dark(var(--sem-clickbait-light), var(--sem-clickbait-dark));
+          --sem-clickbait-bg: light-dark(var(--sem-clickbait-bg-light), var(--sem-clickbait-bg-dark));
         }
       }
     }
@@ -111,8 +146,8 @@
         text-align: start;
       }
 
-      :where(a, button, input, [tabindex]):focus-visible {
-        outline: 2px solid var(--accent);
+      :where(a, button, input, summary, [tabindex]):focus-visible {
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
     }
@@ -199,10 +234,10 @@
 
       .container {
         max-inline-size: 72rem;
-        margin: 1.5rem auto 4rem;
-        padding-inline: 1.5rem;
+        margin: 1.5rem auto 0;
+        padding: 0 1.5rem 7.5rem;
         display: grid;
-        grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
         gap: 1.5rem;
         align-items: start;
       }
@@ -217,27 +252,32 @@
         grid-column: 1 / -1;
         background-color: var(--bg-surface);
         border: 1px solid var(--border-hairline);
-        border-inline-start: 2px solid var(--accent);
+        border-inline-start: 3px solid var(--accent);
         border-radius: 12px;
-        padding: 1rem 1.25rem;
+        padding: 0.8rem 1rem;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 0.65rem 0.9rem;
+      }
+
+      .guide-head-copy {
+        flex: 1 1 230px;
+        min-inline-size: 0;
       }
 
       .guide-title {
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-weight: 600;
         color: var(--text-primary);
-        margin-block-end: 0.25rem;
+        margin-block-end: 0.2rem;
       }
 
       .guide-copy {
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
         color: var(--text-secondary);
-        max-inline-size: 52rem;
+        max-inline-size: 42rem;
       }
 
       .ext-detect-badge {
@@ -270,23 +310,40 @@
         background-color: var(--bg-surface);
         border: 1px solid var(--border-hairline);
         border-radius: 12px;
-        padding: 1.25rem;
-        transition: border-color 150ms var(--ease-out);
+        padding: 1.05rem 1.15rem;
+        transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
       }
 
       .news-card:hover {
         border-color: var(--border-strong);
       }
 
+      .news-card.is-selected {
+        border-color: var(--focus);
+        box-shadow: 0 0 0 1px color-mix(in oklab, var(--focus) 22%, transparent);
+      }
+
       .meta-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
+        justify-content: space-between;
         gap: 0.5rem;
         font-size: 0.75rem;
         color: var(--text-muted);
         font-variant-numeric: tabular-nums;
-        margin-block-end: 0.5rem;
+        margin-block-end: 0.45rem;
+      }
+
+      .meta-left {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .meta-row .vn-acb-badge {
+        margin-inline-start: auto !important;
       }
 
       .cat-tag {
@@ -326,7 +383,6 @@
         text-wrap: pretty;
       }
 
-      /* Khung đọc bài chi tiết (Tầng 2) */
       .detail-box {
         background-color: var(--bg-surface);
         border: 1px solid var(--border-hairline);
@@ -356,6 +412,11 @@
         text-wrap: balance;
       }
 
+      .detail-box h1.title-detail + .vn-acb-badge {
+        margin-inline-start: 0 !important;
+        margin-block-end: 0.65rem !important;
+      }
+
       .detail-sapo {
         font-size: 0.875rem;
         font-weight: 500;
@@ -377,6 +438,113 @@
         text-wrap: pretty;
       }
     }
+    .demo-toolbar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+    }
+    #preview-thresholds {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+    #preview-thresholds[hidden] { display: none !important; }
+    #preview-thresholds label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+    #preview-thresholds input {
+      width: 78px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+    .demo-action {
+      color: var(--text-primary);
+      background: var(--bg-raised);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 12px;
+      min-height: 32px;
+      font: 500 0.8125rem var(--font-sans);
+      cursor: pointer;
+    }
+    #preview-start.demo-action {
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      border-color: transparent;
+    }
+    .demo-action:disabled { opacity: .6; cursor: wait; }
+    .demo-blurred:not(:focus-visible) { filter: blur(4px); opacity: 0.52; }
+    .demo-preview-strip {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 12px;
+    }
+    .demo-xai-inline {
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      flex: 1 1 220px;
+      min-inline-size: 0;
+    }
+    .demo-explanation {
+      flex: 0 0 auto;
+    }
+    .demo-explanation[open] {
+      flex: 1 0 100%;
+      inline-size: 100%;
+      background: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .demo-explanation summary {
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--focus);
+      list-style: none;
+      white-space: nowrap;
+    }
+    .demo-explanation summary::-webkit-details-marker { display: none; }
+    .demo-explanation summary::before { content: "▸ "; }
+    .demo-explanation[open] summary::before { content: "▾ "; }
+    .demo-explanation[open] summary { margin-bottom: 8px; }
+    #demo-detail-result:not(:empty) {
+      background: var(--bg-page);
+      border: 1px solid var(--border-hairline);
+      border-top: 2px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #demo-detail-result[data-level="red"] { border-top-color: var(--sem-clickbait); }
+    #demo-detail-result[data-level="yellow"] { border-top-color: var(--sem-caution); }
+    #demo-detail-result[data-level="green"] { border-top-color: var(--sem-clean); }
+    .demo-feedback { display: block; font-size: 0.78rem; color: var(--text-secondary); }
+    #preview-start[hidden], #fallback-blur-Wrap[hidden], .demo-toolbar:has(#preview-start[hidden]):has(#preview-thresholds[hidden]) { display: none !important; }
   </style>
 </head>
 <body>
@@ -396,7 +564,7 @@
             <path d="M19 12H5" />
             <path d="m12 19-7-7 7-7" />
           </svg>
-          <span>Quay lại Gradio Hub</span>
+          <span>Quay lại Web App</span>
         </a>
       </div>
     </div>
@@ -404,23 +572,29 @@
 
   <main class="container">
     <section class="guide-banner" aria-label="Hướng dẫn kiểm thử ba tầng">
-      <div>
-        <h2 class="guide-title">Trải nghiệm giao diện ba tầng của Anti-Clickbait VN</h2>
+      <div class="guide-head-copy">
+        <h2 class="guide-title">Báo mẫu kiểm thử 3 tầng</h2>
         <p class="guide-copy">
-          Rê chuột hoặc nhấn vào nhãn cạnh mỗi tiêu đề để xem từ khóa kích động, tóm tắt Sapo và tùy chọn đổi sang tiêu đề trung lập. Nhấp vào bài viết bên dưới để mở khung đọc chi tiết và bảng trợ lý ở góc dưới bên phải.
+          Nhấp tiêu đề để mở khung đọc chi tiết bên phải. Khi cài tiện ích, thanh xem trước tự ẩn và nhường quyền quản lý.
         </p>
+      </div>
+      <div class="demo-toolbar">
+        <span id="preview-thresholds">
+          <label>Có sapo <input id="preview-threshold-full" type="number" min="0.20" max="0.90" step="0.01" placeholder="0,40" /></label>
+          <label>Thiếu sapo <input id="preview-threshold-masked" type="number" min="0.20" max="0.90" step="0.01" placeholder="0,53" /></label>
+        </span>
+        <button type="button" id="preview-start" class="demo-action">Phân tích mẫu</button>
       </div>
       <div id="ext-detect-badge" class="ext-detect-badge" role="status" aria-live="polite">
         <span class="status-dot-inline" aria-hidden="true"></span>
-        <span id="ext-detect-text">Đang khởi tạo bộ quét</span>
+        <span id="ext-detect-text">Chưa phân loại</span>
       </div>
     </section>
 
     <section id="news-feed-column" class="news-feed" aria-label="Danh sách bài báo">
-      <article class="item-news news-card" data-acb-article="1">
+      <article class="item-news news-card is-selected" data-acb-article="1">
         <div class="meta-row">
-          <span class="cat-tag">Giải trí</span>
-          <span class="meta-time">10 phút trước · SaoStar</span>
+          <span class="meta-left"><span class="cat-tag">Giải trí</span><span class="meta-time">10 phút trước · SaoStar</span></span>
         </div>
         <h3 class="title-news">
           <a href="#read-1" class="article-link" data-idx="0">
@@ -434,8 +608,7 @@
 
       <article class="item-news news-card" data-acb-article="2">
         <div class="meta-row">
-          <span class="cat-tag">Kinh tế</span>
-          <span class="meta-time">25 phút trước · VnExpress</span>
+          <span class="meta-left"><span class="cat-tag">Kinh tế</span><span class="meta-time">25 phút trước · VnExpress</span></span>
         </div>
         <h3 class="title-news">
           <a href="#read-2" class="article-link" data-idx="1">
@@ -449,8 +622,7 @@
 
       <article class="item-news news-card" data-acb-article="3">
         <div class="meta-row">
-          <span class="cat-tag">Sức khỏe</span>
-          <span class="meta-time">40 phút trước · Kênh14</span>
+          <span class="meta-left"><span class="cat-tag">Sức khỏe</span><span class="meta-time">40 phút trước · Kênh14</span></span>
         </div>
         <h3 class="title-news">
           <a href="#read-3" class="article-link" data-idx="2">
@@ -464,8 +636,7 @@
 
       <article class="item-news news-card" data-acb-article="4">
         <div class="meta-row">
-          <span class="cat-tag">Giao thông</span>
-          <span class="meta-time">1 giờ trước · Tuổi Trẻ</span>
+          <span class="meta-left"><span class="cat-tag">Giao thông</span><span class="meta-time">1 giờ trước · Tuổi Trẻ</span></span>
         </div>
         <h3 class="title-news">
           <a href="#read-4" class="article-link" data-idx="3">
@@ -479,8 +650,7 @@
 
       <article class="item-news news-card" data-acb-article="5">
         <div class="meta-row">
-          <span class="cat-tag">Đời sống</span>
-          <span class="meta-time">2 giờ trước · 24h</span>
+          <span class="meta-left"><span class="cat-tag">Đời sống</span><span class="meta-time">2 giờ trước · 24h</span></span>
         </div>
         <h3 class="title-news">
           <a href="#read-5" class="article-link" data-idx="4">
@@ -494,8 +664,7 @@
 
       <article class="item-news news-card" data-acb-article="6">
         <div class="meta-row">
-          <span class="cat-tag">Công nghệ</span>
-          <span class="meta-time">3 giờ trước · Thanh Niên</span>
+          <span class="meta-left"><span class="cat-tag">Công nghệ</span><span class="meta-time">3 giờ trước · Thanh Niên</span></span>
         </div>
         <h3 class="title-news">
           <a href="#read-6" class="article-link" data-idx="5">
@@ -524,11 +693,9 @@
           Tối 25/10, đoàn làm phim xác nhận người đi cùng nữ diễn viên tại sân bay Tân Sơn Nhất là trợ lý sản xuất hỗ trợ lịch trình quay quảng cáo.
         </p>
         <div class="detail-body" id="detail-body">
+          <div id="demo-detail-result"></div>
           <p>
-            Nhấp vào bất kỳ tiêu đề bài báo nào ở cột bên trái để chuyển bài đọc. Trợ lý đọc báo ở góc dưới bên phải sẽ tự động đối chiếu mức độ lệch ngữ nghĩa giữa tiêu đề và Sapo.
-          </p>
-          <p>
-            Nếu bài báo có dấu hiệu giật tít, bạn có thể nhấn Đổi tiêu đề bài để thay thế tiêu đề giật gân phía trên bằng câu tóm tắt trung lập.
+            Nhấp tiêu đề ở danh sách để chuyển bài đang đọc. Tiện ích đang bật sẽ mở trợ lý đọc bài ở góc dưới.
           </p>
         </div>
       </div>
@@ -536,380 +703,12 @@
   </main>
 
   <script>
-    (() => {
-      const ARTICLES_DATA = Array.from(document.querySelectorAll(".news-card")).map((card, idx) => ({
-        idx,
-        title: card.querySelector(".title-news a").textContent.trim(),
-        sapo: card.querySelector(".description").textContent.trim()
-      }));
-
-      function el(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined && text !== null) node.textContent = text;
-        return node;
-      }
-
-      function createSvgIcon(name, size = 14) {
-        const ns = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("width", String(size));
-        svg.setAttribute("height", String(size));
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor");
-        svg.setAttribute("stroke-width", "1.5");
-        svg.setAttribute("stroke-linecap", "round");
-        svg.setAttribute("stroke-linejoin", "round");
-        svg.setAttribute("aria-hidden", "true");
-
-        const paths = {
-          shield: [
-            "M12 2.5L4.5 5.5V11.2C4.5 16.1 7.7 20.5 12 21.8C16.3 20.5 19.5 16.1 19.5 11.2V5.5L12 2.5Z",
-            "M8.5 12.2H15.5"
-          ],
-          "pen-line": [
-            "M12 20h9",
-            "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"
-          ],
-          flag: [
-            "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z",
-            "M4 22v-7"
-          ],
-          check: ["M20 6 9 17l-5-5"],
-          "rotate-ccw": [
-            "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
-            "M3 3v5h5"
-          ]
-        };
-
-        for (const d of paths[name] || []) {
-          const p = document.createElementNS(ns, "path");
-          p.setAttribute("d", d);
-          svg.appendChild(p);
-        }
-        return svg;
-      }
-
-      function formatBadgeLabel(pred) {
-        const pct = Math.round(Number(pred.prob_clickbait || 0) * 100);
-        if (pred.badge_level === "red") return `Giật tít · ${pct}%`;
-        if (pred.badge_level === "yellow") return `Chú ý · ${pct}%`;
-        return "Trung lập";
-      }
-
-      function formatVerdict(pred) {
-        if (pred.badge_level === "red") return "Giật tít cao";
-        if (pred.badge_level === "yellow") return "Có yếu tố gây tò mò";
-        return "Tiêu đề trung lập";
-      }
-
-      document.querySelectorAll(".article-link").forEach((link) => {
-        link.addEventListener("click", (e) => {
-          e.preventDefault();
-          const idx = Number(link.dataset.idx || 0);
-          const item = ARTICLES_DATA[idx];
-          if (!item) return;
-          const h1 = document.getElementById("detail-h1");
-          h1.textContent = item.title;
-          h1.classList.remove("vn-acb-rewritten");
-          document.getElementById("detail-sapo").textContent = item.sapo;
-          window.dispatchEvent(new CustomEvent("vn-acb-rescan"));
-          if (window.__runFallbackDetailAssistant) {
-            void window.__runFallbackDetailAssistant(item.title, item.sapo);
-          }
-        });
-      });
-
-      setTimeout(async () => {
-        const detectText = document.getElementById("ext-detect-text");
-        if (document.documentElement.dataset.vnAcbActive === "1") {
-          detectText.textContent = "Chrome Extension đang hoạt động";
-          return;
-        }
-
-        const blurWrap = document.getElementById("fallback-blur-Wrap");
-        const blurToggle = document.getElementById("fallback-blur-toggle");
-        const predictionsMap = {};
-
-        try {
-          const resp = await fetch("/api/predict_batch", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              items: ARTICLES_DATA.map(a => ({ id: String(a.idx), title: a.title, lead_paragraph: a.sapo })),
-              sensitivity: 0.50
-            }),
-            signal: AbortSignal.timeout(4000)
-          });
-          if (!resp.ok) throw new Error("Server unavailable");
-          const data = await resp.json();
-          (data.results || []).forEach(r => { predictionsMap[r.id] = r; });
-          detectText.textContent = "Chế độ Web Live Preview";
-          blurWrap.hidden = false;
-        } catch (_) {
-          detectText.textContent = "Chưa cài Extension hoặc chưa bật Server";
-          return;
-        }
-
-        const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
-        const supportsAnchor =
-          typeof CSS !== "undefined" &&
-          typeof CSS.supports === "function" &&
-          CSS.supports("position-area: block-end");
-
-        const tt = el("div", "vn-acb-tooltip");
-        tt.setAttribute("role", "tooltip");
-        if (supportsPopover) tt.setAttribute("popover", "manual");
-        else tt.style.display = "none";
-        document.body.appendChild(tt);
-
-        let hideTimer = null;
-        let activeBadge = null;
-
-        function hideTt() {
-          if (activeBadge) {
-            activeBadge.setAttribute("aria-expanded", "false");
-            if (supportsAnchor) activeBadge.style.removeProperty("anchor-name");
-            activeBadge = null;
-          }
-          if (supportsPopover) {
-            try {
-              if (tt.matches(":popover-open")) tt.hidePopover();
-            } catch (_) {}
-          } else {
-            tt.classList.remove("vn-acb-visible");
-            setTimeout(() => {
-              if (!tt.classList.contains("vn-acb-visible")) tt.style.display = "none";
-            }, 180);
-          }
-        }
-
-        tt.addEventListener("mouseenter", () => clearTimeout(hideTimer));
-        tt.addEventListener("mouseleave", () => {
-          hideTimer = setTimeout(hideTt, 180);
-        });
-
-        function openTooltip(badge, link, pred) {
-          clearTimeout(hideTimer);
-          const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
-          const pct = Math.round(Number(pred.prob_clickbait || 0) * 100);
-          const ratio = Math.max(Number(pred.prob_clickbait || 0), 0.04);
-
-          tt.className = `vn-acb-tooltip vn-acb-level-${level}`;
-
-          const header = el("div", "vn-acb-tt-header");
-          const verdict = el("div", "vn-acb-tt-verdict");
-          verdict.append(el("span", "vn-acb-dot"), document.createTextNode(formatVerdict(pred)));
-          header.append(verdict, el("span", "vn-acb-tt-score", `${pct}%`));
-
-          const meter = el("div", "vn-acb-tt-meter");
-          const fill = el("div", "vn-acb-tt-meter-fill");
-          fill.style.setProperty("--vn-acb-ratio", String(ratio));
-          meter.appendChild(fill);
-
-          const nodes = [header, meter];
-
-          const reasonsList = (pred.reasons_vi || []).slice(0, 2);
-          if (reasonsList.length > 0) {
-            const reasonsWrap = el("div", "vn-acb-tt-reasons");
-            for (const r of reasonsList) reasonsWrap.appendChild(el("p", "vn-acb-tt-reason-item", r));
-            nodes.push(reasonsWrap);
-          }
-
-          const triggers = pred.trigger_words || [];
-          const chipsWrap = el("div", "vn-acb-tt-chips");
-          if (triggers.length > 0) {
-            for (const t of triggers) chipsWrap.appendChild(el("span", "vn-acb-tt-chip", t.word));
-          } else {
-            chipsWrap.appendChild(el("span", "vn-acb-tt-muted", "Không phát hiện từ khóa kích động"));
-          }
-          nodes.push(chipsWrap);
-
-          const sapoBox = el("div", "vn-acb-tt-sapo");
-          sapoBox.append(
-            el("div", "vn-acb-tt-sapo-label", "Tóm tắt nội dung (Sapo)"),
-            el("div", "vn-acb-tt-sapo-text", pred.quick_summary || "")
-          );
-          nodes.push(sapoBox);
-
-          if ((pred.is_clickbait || pred.badge_level === "yellow") && pred.declickbait_title) {
-            const actions = el("div", "vn-acb-tt-actions");
-            const dBtn = el("button", "vn-acb-tt-btn vn-acb-tt-btn-primary");
-            dBtn.type = "button";
-            dBtn.append(createSvgIcon("pen-line", 14), el("span", "", "Đổi tiêu đề trung lập"));
-            dBtn.addEventListener("click", () => {
-              link.textContent = pred.declickbait_title;
-              link.classList.add("vn-acb-rewritten");
-              link.classList.remove("vn-acb-blurred-title");
-              dBtn.replaceChildren(createSvgIcon("check", 14), el("span", "", "Đã đổi tiêu đề"));
-              dBtn.disabled = true;
-            });
-            actions.appendChild(dBtn);
-            nodes.push(actions);
-          }
-
-          tt.replaceChildren(...nodes);
-
-          if (activeBadge && activeBadge !== badge) {
-            activeBadge.setAttribute("aria-expanded", "false");
-            if (supportsAnchor) activeBadge.style.removeProperty("anchor-name");
-          }
-          activeBadge = badge;
-          badge.setAttribute("aria-expanded", "true");
-          if (supportsAnchor && supportsPopover) {
-            badge.style.setProperty("anchor-name", "--vn-acb-anchor");
-          }
-
-          if (supportsPopover) {
-            try {
-              if (!tt.matches(":popover-open")) tt.showPopover();
-            } catch (_) {}
-            if (!supportsAnchor) {
-              const rect = badge.getBoundingClientRect();
-              tt.style.inset = "auto";
-              tt.style.margin = "0";
-              tt.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 360))}px`;
-              tt.style.top = `${rect.bottom + 8}px`;
-            }
-          } else {
-            tt.style.display = "block";
-            const rect = badge.getBoundingClientRect();
-            tt.style.inset = "auto";
-            tt.style.margin = "0";
-            tt.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 360))}px`;
-            tt.style.top = `${rect.bottom + 8}px`;
-            requestAnimationFrame(() => tt.classList.add("vn-acb-visible"));
-          }
-        }
-
-        function applyAnnotations() {
-          document.querySelectorAll(".vn-acb-badge").forEach(b => b.remove());
-          document.querySelectorAll(".article-link").forEach((link) => {
-            const pred = predictionsMap[link.dataset.idx];
-            if (!pred) return;
-
-            link.classList.toggle("vn-acb-blurred-title", Boolean(blurToggle.checked && pred.is_clickbait));
-
-            const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
-            const badge = el("button", `vn-acb-badge vn-acb-badge-${level}`);
-            badge.type = "button";
-            badge.setAttribute("aria-expanded", "false");
-            badge.append(el("span", "vn-acb-dot"), el("span", "", formatBadgeLabel(pred)));
-
-            badge.addEventListener("mouseenter", () => openTooltip(badge, link, pred));
-            badge.addEventListener("focus", () => openTooltip(badge, link, pred));
-            badge.addEventListener("click", (e) => {
-              e.preventDefault();
-              openTooltip(badge, link, pred);
-            });
-            badge.addEventListener("mouseleave", () => {
-              hideTimer = setTimeout(hideTt, 180);
-            });
-
-            link.insertAdjacentElement("afterend", badge);
-          });
-        }
-
-        blurToggle.addEventListener("change", applyAnnotations);
-        applyAnnotations();
-
-        let pill = null;
-        window.__runFallbackDetailAssistant = async (title, sapo) => {
-          if (pill) pill.remove();
-          try {
-            const resp = await fetch("/api/predict", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ title, lead_paragraph: sapo }),
-              signal: AbortSignal.timeout(4000)
-            });
-            if (!resp.ok) return;
-            const pred = await resp.json();
-            const level = ["red", "yellow", "green"].includes(pred.badge_level) ? pred.badge_level : "green";
-
-            pill = el("aside", "vn-acb-reading-pill");
-            pill.setAttribute("aria-label", "Trợ lý đọc báo");
-
-            const header = el("div", "vn-acb-pill-header");
-            const titleWrap = el("div", "vn-acb-pill-title-wrap");
-            const status = el("span", `vn-acb-pill-status vn-acb-level-${level}`);
-            status.append(el("span", "vn-acb-dot"), el("span", "", formatBadgeLabel(pred)));
-            titleWrap.append(createSvgIcon("shield", 16), el("span", "", "Trợ lý đọc báo"), status);
-            header.appendChild(titleWrap);
-
-            const bodyEl = el("div", "vn-acb-pill-body");
-            const reason = (pred.reasons_vi && pred.reasons_vi[0]) || "";
-            if (reason) bodyEl.appendChild(el("p", "vn-acb-pill-reason", reason));
-
-            if (pred.is_clickbait && pred.declickbait_title) {
-              const rewriteBox = el("div", "vn-acb-pill-rewrite");
-              rewriteBox.append(
-                el("span", "vn-acb-pill-rewrite-label", "Tiêu đề trung lập sát nội dung"),
-                el("span", "vn-acb-pill-rewrite-text", pred.declickbait_title)
-              );
-              bodyEl.appendChild(rewriteBox);
-            }
-
-            const actions = el("div", "vn-acb-pill-actions");
-            let swapped = false;
-            if (pred.is_clickbait && pred.declickbait_title) {
-              const swapBtn = el("button", "vn-acb-pill-btn vn-acb-primary");
-              swapBtn.type = "button";
-              swapBtn.append(createSvgIcon("pen-line", 14), el("span", "", "Đổi tiêu đề bài"));
-              swapBtn.addEventListener("click", () => {
-                const h1 = document.getElementById("detail-h1");
-                if (!swapped) {
-                  h1.textContent = pred.declickbait_title;
-                  h1.classList.add("vn-acb-rewritten");
-                  swapBtn.replaceChildren(createSvgIcon("rotate-ccw", 14), el("span", "", "Khôi phục tiêu đề gốc"));
-                  swapped = true;
-                } else {
-                  h1.textContent = title;
-                  h1.classList.remove("vn-acb-rewritten");
-                  swapBtn.replaceChildren(createSvgIcon("pen-line", 14), el("span", "", "Đổi tiêu đề bài"));
-                  swapped = false;
-                }
-              });
-              actions.appendChild(swapBtn);
-            }
-
-            const repBtn = el("button", "vn-acb-pill-btn");
-            repBtn.type = "button";
-            repBtn.append(createSvgIcon("flag", 14), el("span", "", "Báo nhầm"));
-            repBtn.addEventListener("click", async () => {
-              repBtn.disabled = true;
-              try {
-                const fbResp = await fetch("/api/feedback", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    url: window.location.href,
-                    title,
-                    lead_paragraph: sapo,
-                    predicted_label: pred.label,
-                    user_suggested_label: pred.is_clickbait ? "non-clickbait" : "clickbait"
-                  }),
-                  signal: AbortSignal.timeout(3000)
-                });
-                if (!fbResp.ok) throw new Error("Feedback failed");
-                repBtn.replaceChildren(createSvgIcon("check", 14), el("span", "", "Đã gửi phản hồi"));
-              } catch (_) {
-                repBtn.disabled = false;
-                repBtn.replaceChildren(createSvgIcon("flag", 14), el("span", "", "Lỗi gửi phản hồi"));
-              }
-            });
-            actions.appendChild(repBtn);
-
-            bodyEl.appendChild(actions);
-            pill.append(header, bodyEl);
-            document.body.appendChild(pill);
-          } catch (_) {}
-        };
-
-        void window.__runFallbackDetailAssistant(ARTICLES_DATA[0].title, ARTICLES_DATA[0].sapo);
-      }, 400);
-    })();
+    for (const file of ["contract.js", "presentation.js", "demo.js"]) {
+      const script = document.createElement("script");
+      script.async = false;
+      script.src = demoAssets + file;
+      document.body.append(script);
+    }
   </script>
 </body>
 </html>

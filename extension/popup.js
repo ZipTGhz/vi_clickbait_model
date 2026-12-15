@@ -1,481 +1,601 @@
-/**
- * Logic điều khiển Tầng 3: Action Popup — Anti-Clickbait VN
- */
-
+/* Browser action popup. UI changes go through the same settings and message contract as the page. */
 document.addEventListener("DOMContentLoaded", async () => {
-  const toggleEnabled = document.getElementById("toggle-enabled");
-  const toggleBlur = document.getElementById("toggle-blur");
-  const toggleHover = document.getElementById("toggle-hover");
-  const toggleReadingPill = document.getElementById("toggle-reading-pill");
-  const sliderSensitivity = document.getElementById("slider-sensitivity");
-  const sensitivityLabel = document.getElementById("sensitivity-label");
-
-  const statCbCount = document.getElementById("stat-cb-count");
-  const statTimeSaved = document.getElementById("stat-time-saved");
-  const engineStatus = document.getElementById("engine-status");
-  const engineStatusText = document.getElementById("engine-status-text");
-
-  const cpDomain = document.getElementById("cp-domain");
-  const cpCleanScore = document.getElementById("cp-clean-score");
-  const cleanBar = document.getElementById("clean-bar");
-  const barClean = document.getElementById("bar-clean");
-  const barCaution = document.getElementById("bar-caution");
-  const barClickbait = document.getElementById("bar-clickbait");
-  const cpDetails = document.getElementById("cp-details");
-  const btnRescan = document.getElementById("btn-rescan");
-  const btnOpenDemo = document.getElementById("btn-open-demo");
-  const btnResetStats = document.getElementById("btn-reset-stats");
-
-  const tablist = document.querySelector('[role="tablist"]');
+  "use strict";
+  const C = ClickbaitContract, P = ClickbaitPresentation;
+  const byId = id => document.getElementById(id);
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
   const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+  const backend = byId("engine-status"), backendText = byId("engine-status-text");
+  const state = byId("cp-clean-score"), pageDetails = byId("cp-details"), rescan = byId("btn-rescan");
+  const cleanBar = byId("clean-bar");
+  const form = byId("checker-form"), title = byId("quick-title"), lead = byId("quick-lead");
+  const check = byId("btn-quick-check"), result = byId("quick-result-box");
+  const enabled = byId("toggle-enabled"), custom = byId("custom-threshold"), slider = byId("slider-sensitivity");
+  const maskedSlider = byId("slider-sensitivity-masked");
+  const slidersWrap = byId("threshold-sliders-wrap");
+  const fullValEl = byId("slider-full-val"), maskedValEl = byId("slider-masked-val");
+  const modePill = byId("threshold-mode-pill"), defaultHint = byId("threshold-default-hint");
+  const picker = byId("model-select"), modelStatus = byId("model-status");
+  const modelBadge = byId("model-badge"), loadingBar = byId("model-loading-bar");
+  const modelCard = byId("model-card"), pageCard = byId("page-card");
+  const recoveryActions = byId("model-recovery-actions");
+  const fallbackBtn = byId("btn-fallback-default"), retryBtn = byId("btn-retry-backend");
+  const inputs = {
+    enabled, blurClickbait:byId("toggle-blur"), showHoverSummary:byId("toggle-hover"),
+    showReadingAssistant:byId("toggle-reading-pill")
+  };
+  const hasExtension = Boolean(globalThis.chrome?.storage?.local && chrome.runtime?.sendMessage);
+  let rawSettings = {}, stored = C.normalizeSettings();
+  let requestId = 0, requested = null, pending = false, rescanning = false, healthRevision = 0;
+  let session, expiry, quickEpoch, catalogHealth, summaryRevision = 0, pagePending = false;
 
-  const checkerForm = document.getElementById("checker-form");
-  const quickTitle = document.getElementById("quick-title");
-  const quickLead = document.getElementById("quick-lead");
-  const btnQuickCheck = document.getElementById("btn-quick-check");
-  const quickResultBox = document.getElementById("quick-result-box");
+  const pct = value => Math.round(Number(value) * 100) + "%";
 
-  const hasChromeExt =
-    typeof chrome !== "undefined" &&
-    Boolean(chrome.storage?.local) &&
-    Boolean(chrome.runtime?.sendMessage);
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
-  }
-
-  function formatVerdict(result) {
-    const level = result.badge_level;
-    if (level === "red") return "Giật tít cao";
-    if (level === "yellow") return "Có yếu tố gây tò mò";
-    if (level === "green") return "Tiêu đề trung lập";
-    const raw = String(result.verdict_vi || "").trim();
-    if (!raw) return "Kết quả phân tích";
-    return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
-  }
-
-  // 1. Điều khiển Tabs chuẩn WAI-ARIA & focusgroup
-  function selectTab(targetTab, { focus = false } = {}) {
-    const targetPanelId = targetTab.dataset.panel;
+  function selectTab(target, focus = false) {
     for (const tab of tabs) {
-      const selected = tab === targetTab;
-      tab.setAttribute("aria-selected", String(selected));
+      const selected = tab === target;
+      tab.setAttribute("aria-selected",String(selected));
       tab.tabIndex = selected ? 0 : -1;
-      tab.toggleAttribute("focusgroupstart", selected);
     }
-
     for (const panel of panels) {
-      const active = panel.id === targetPanelId;
-      panel.hidden = active ? false : "until-found";
-      if (active) {
-        panel.tabIndex = 0;
-      } else {
-        panel.removeAttribute("tabindex");
-      }
+      panel.hidden = panel.id !== target.getAttribute("aria-controls");
+      panel.tabIndex = panel.hidden ? -1 : 0;
     }
+    if (focus) target.focus();
+  }
+  for (const tab of tabs) tab.addEventListener("click",() => selectTab(tab));
+  document.querySelector('[role="tablist"]').addEventListener("keydown", event => {
+    const index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    const next = {ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,
+      Home:0,End:tabs.length-1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[next],true);
+  });
 
-    if (focus) {
-      targetTab.focus();
+  const send = (type,extra = {}) => hasExtension
+    ? C.sendRuntime({type,...extra},type === "CHECK_BACKEND" ? 3_000 : C.predictionTimeout(stored)+7_000)
+    : Promise.resolve({code:"connection",error:C.MESSAGES.connection});
+
+  function syncLoadingIndicator() {
+    const selected = C.selectedModel(catalogHealth, stored);
+    const busy = pending || pagePending || rescanning;
+    const isColdModel = Boolean(selected && selected.status === "not_loaded");
+    if (loadingBar) loadingBar.hidden = !busy;
+    if (modelCard) modelCard.classList.toggle("is-loading", busy && isColdModel);
+    if (busy && isColdModel) {
+      backend.classList.add("is-loading");
+      modelBadge.className = "model-badge is-loading";
+      modelBadge.textContent = "Đang nạp…";
+      modelStatus.hidden = false;
+      modelStatus.classList.remove("is-error");
+      modelStatus.textContent = "Đang nạp " + selected.display_name + " từ bộ nhớ cục bộ và phân tích…";
+    } else {
+      backend.classList.remove("is-loading");
     }
   }
 
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => selectTab(tab));
-  }
-
-  if (tablist) {
-    tablist.addEventListener("keydown", (event) => {
-      const currentIdx = tabs.indexOf(document.activeElement);
-      if (currentIdx === -1) return;
-
-      let nextIdx = -1;
-      if (event.key === "ArrowRight") {
-        nextIdx = (currentIdx + 1) % tabs.length;
-      } else if (event.key === "ArrowLeft") {
-        nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
-      } else if (event.key === "Home") {
-        nextIdx = 0;
-      } else if (event.key === "End") {
-        nextIdx = tabs.length - 1;
-      }
-
-      if (nextIdx !== -1) {
-        event.preventDefault();
-        selectTab(tabs[nextIdx], { focus: true });
-      }
-    });
-  }
-
-  for (const panel of panels) {
-    panel.addEventListener("beforematch", () => {
-      const matchingTab = tabs.find(t => t.dataset.panel === panel.id);
-      if (matchingTab) selectTab(matchingTab);
-    });
-  }
-
-  // 2. Helper hiển thị số liệu & trạng thái
-  function updateSensitivityLabel(val) {
-    const pct = Math.round(val * 100);
-    let modeText = "Cân bằng";
-    if (val <= 0.42) modeText = "Nghiêm ngặt";
-    else if (val >= 0.60) modeText = "Thoải mái";
-    sensitivityLabel.textContent = `${modeText} · ${pct}%`;
-  }
-
-  function renderStats(stats) {
-    const cb = (stats && stats.clickbaitDetected) || 0;
-    const mins = (stats && stats.minutesSaved) || 0;
-    statCbCount.textContent = `${cb} bài`;
-    statTimeSaved.textContent = `${mins} phút`;
-  }
-
-  function renderPageSummary(ps) {
-    cpDomain.textContent = ps.domain || "Trang hiện tại";
-    const total = Number(ps.totalScanned || 0);
-    const clickbait = Number(ps.clickbaitCount || 0);
-    const caution = Number(ps.yellowCount || 0);
-    const clean = Math.max(0, Number(ps.cleanCount ?? total - clickbait - caution));
-
-    cpCleanScore.classList.remove("is-clean", "is-caution", "is-clickbait");
-
-    if (total > 0) {
-      const cleanRatio = Math.round((clean / total) * 100);
-      cpCleanScore.textContent = `Độ sạch ${cleanRatio}%`;
-      if (cleanRatio >= 75) cpCleanScore.classList.add("is-clean");
-      else if (cleanRatio >= 50) cpCleanScore.classList.add("is-caution");
-      else cpCleanScore.classList.add("is-clickbait");
-
-      cleanBar.hidden = false;
-      barClean.style.flexGrow = String(clean);
-      barCaution.style.flexGrow = String(caution);
-      barClickbait.style.flexGrow = String(clickbait);
-      cleanBar.setAttribute(
-        "aria-label",
-        `Trong ${total} tiêu đề: ${clean} trung lập, ${caution} gây tò mò, ${clickbait} giật tít`
-      );
-
-      const cbSpan = el("strong", "", `${clickbait} giật tít`);
-      const cautionSpan = el("strong", "", `${caution} gây tò mò`);
-      cpDetails.replaceChildren(
-        document.createTextNode(`Đã quét ${total} tiêu đề · `),
-        cbSpan,
+  function labelThreshold() {
+    slider.disabled = maskedSlider.disabled = !custom.checked;
+    if (slidersWrap) slidersWrap.hidden = !custom.checked;
+    if (fullValEl) fullValEl.textContent = P.format(Number(slider.value), 2);
+    if (maskedValEl) maskedValEl.textContent = P.format(Number(maskedSlider.value), 2);
+    const policy = C.selectedModel(catalogHealth,stored)?.threshold_policy;
+    const defFull = policy ? P.format(policy.full, 2) : "0,40";
+    const defMasked = policy ? (policy.masked === null ? "chưa xác minh" : P.format(policy.masked, 2)) : "0,53";
+    if (defaultHint) defaultHint.textContent = "Mặc định: " + defFull + " / " + defMasked;
+    if (modePill) {
+      modePill.textContent = custom.checked ? "Tùy chỉnh" : "Theo mô hình";
+      modePill.classList.toggle("is-custom", custom.checked);
+    }
+    const outEl = byId("sensitivity-label");
+    outEl.replaceChildren();
+    if (custom.checked) {
+      outEl.append(
+        P.node("span","nowrap","Có sapo " + P.format(Number(slider.value), 2)),
         document.createTextNode(" · "),
-        cautionSpan
+        P.node("span","nowrap","Thiếu sapo " + P.format(Number(maskedSlider.value), 2))
+      );
+    } else if (policy) {
+      const maskedLabel = policy.masked === null
+        ? "chưa xác minh"
+        : P.format(policy.masked, 2);
+      outEl.append(
+        P.node("span","nowrap","Có sapo " + P.format(policy.full, 2)),
+        document.createTextNode(" · "),
+        P.node("span","nowrap","Thiếu sapo " + maskedLabel)
       );
     } else {
-      cpCleanScore.textContent = "0 bài";
-      cleanBar.hidden = true;
-      cpDetails.textContent = "Không tìm thấy danh sách tiêu đề bài báo trên trang này";
+      outEl.textContent = "Theo mô hình đang chọn";
     }
   }
 
-  function renderUnsupportedPage() {
-    cpDomain.textContent = "Trang ngoài danh sách tự động";
-    cpCleanScore.classList.remove("is-clean", "is-caution", "is-clickbait");
-    cpCleanScore.textContent = "Chưa quét";
-    cleanBar.hidden = true;
-    cpDetails.textContent =
-      "Mở một báo điện tử Việt Nam hoặc chọn Báo thử nghiệm để xem phân tích trực tiếp";
-  }
-
-  // 3. Nạp cấu hình & thống kê
-  const defaultStored = {
-    enabled: true,
-    blurClickbait: false,
-    showHoverSummary: true,
-    showReadingAssistant: true,
-    sensitivity: 0.50,
-    apiUrl: "http://127.0.0.1:7860",
-    stats: { totalScanned: 0, clickbaitDetected: 0, minutesSaved: 0 }
-  };
-
-  let stored = defaultStored;
-  if (hasChromeExt) {
-    try {
-      stored = await chrome.storage.local.get(defaultStored);
-    } catch (_) {
-      stored = defaultStored;
-    }
-  } else {
-    // Dữ liệu xem trước khi mở trực tiếp popup.html ngoài ngữ cảnh Extension
-    stored = {
-      ...defaultStored,
-      stats: { totalScanned: 48, clickbaitDetected: 14, minutesSaved: 21 }
-    };
-  }
-
-  const linkGradio = document.getElementById("link-gradio");
-  const apiUrl = (stored.apiUrl || "http://127.0.0.1:7860").replace(/\/+$/, "");
-  if (linkGradio) {
-    linkGradio.href = apiUrl;
-  }
-
-  toggleEnabled.checked = Boolean(stored.enabled);
-  toggleBlur.checked = Boolean(stored.blurClickbait);
-  toggleHover.checked = Boolean(stored.showHoverSummary);
-  toggleReadingPill.checked = Boolean(stored.showReadingAssistant);
-  sliderSensitivity.value = Number(stored.sensitivity || 0.50);
-  updateSensitivityLabel(Number(stored.sensitivity || 0.50));
-  renderStats(stored.stats);
-
-  // 4. Kiểm tra kết nối Backend AI Server
-  async function checkBackendStatus() {
-    if (!hasChromeExt) {
-      engineStatus.classList.add("is-offline");
-      engineStatusText.textContent = "Local ML Engine · Sẵn sàng offline";
-      return;
-    }
-    try {
-      const resp = await chrome.runtime.sendMessage({ type: "CHECK_BACKEND" });
-      engineStatus.classList.remove("is-online", "is-offline");
-      if (resp && resp.online) {
-        engineStatus.classList.add("is-online");
-        engineStatusText.textContent = "AI Server Online · TF-IDF + Logistic Regression";
-      } else {
-        engineStatus.classList.add("is-offline");
-        engineStatusText.textContent = "Local ML Engine · Hoạt động offline";
+  function renderModels() {
+    const models = C.catalog(catalogHealth);
+    const selected = C.selectedModel(catalogHealth,stored);
+    const signature = JSON.stringify([models,selected?.id ?? stored.modelId]);
+    if (picker.dataset.catalog !== signature) {
+      picker.dataset.catalog = signature;
+      picker.replaceChildren();
+      if (!selected) {
+        const option = P.node("option",null,stored.modelId === C.DEFAULT_MODEL_ID ? "Logistic Regression H d04-v2" : stored.modelId);
+        option.value = stored.modelId;
+        option.disabled = true;
+        picker.append(option);
       }
-    } catch (_) {
-      engineStatus.classList.remove("is-online");
-      engineStatus.classList.add("is-offline");
-      engineStatusText.textContent = "Local ML Engine · Hoạt động offline";
+      for (const model of models) {
+        const option = P.node("option",null,model.display_name+(model.status === "unavailable" ? " · Không khả dụng" : ""));
+        option.value = model.id;
+        option.disabled = model.status === "unavailable";
+        picker.append(option);
+      }
+    }
+    picker.value = stored.modelId;
+    picker.disabled = !models.some(model => model.status !== "unavailable");
+
+    const showFallback = Boolean(session && (!selected || selected.status === "unavailable")
+      && stored.modelId !== C.DEFAULT_MODEL_ID
+      && models.some(m => m.id === C.DEFAULT_MODEL_ID && m.status !== "unavailable"));
+    const hasModelErr = Boolean(session && (!selected || selected.status === "unavailable"));
+    if (fallbackBtn) fallbackBtn.hidden = !showFallback;
+    if (recoveryActions) recoveryActions.hidden = !hasModelErr;
+    if (modelCard) modelCard.classList.toggle("is-error", hasModelErr);
+
+    modelStatus.classList.remove("is-error");
+    if (!session) {
+      modelBadge.className = "model-badge";
+      modelBadge.textContent = "Chờ kết nối";
+      modelStatus.hidden = false;
+      modelStatus.textContent = "Đang chờ xác minh danh sách mô hình từ backend local.";
+    } else if (!selected) {
+      modelBadge.className = "model-badge is-error";
+      modelBadge.textContent = "Không khả dụng";
+      modelStatus.hidden = false;
+      modelStatus.classList.add("is-error");
+      modelStatus.textContent = "Mô hình đã chọn không có trên backend này.";
+    } else if (selected.status === "unavailable") {
+      modelBadge.className = "model-badge is-error";
+      modelBadge.textContent = "Không khả dụng";
+      modelStatus.hidden = false;
+      modelStatus.classList.add("is-error");
+      modelStatus.textContent = selected.unavailable_reason || C.MESSAGES.model_unavailable;
+    } else if (selected.status === "not_loaded") {
+      modelBadge.className = "model-badge";
+      modelBadge.textContent = "Sẽ nạp khi dùng";
+      modelStatus.hidden = false;
+      modelStatus.textContent = "Mô hình sẽ nạp từ bộ nhớ cục bộ ở lượt phân tích đầu tiên.";
+    } else {
+      modelBadge.className = "model-badge is-loaded";
+      modelBadge.textContent = selected.xai_supported ? "Đã nạp · XAI" : "Đã nạp";
+      modelStatus.hidden = true;
+      modelStatus.textContent = "";
+    }
+    syncLoadingIndicator();
+  }
+
+  function applySettings() {
+    for (const [key,input] of Object.entries(inputs)) input.checked = stored[key];
+    custom.checked = stored.thresholdMode === "custom";
+    applyThresholdValues();
+    byId("link-gradio").href = stored.apiUrl;
+    check.disabled = pending || !stored.enabled;
+    labelThreshold();
+    renderModels();
+  }
+
+  function applyThresholdValues() {
+    const policy = C.selectedModel(catalogHealth,stored)?.threshold_policy;
+    const profile = stored.thresholdProfiles[stored.modelId];
+    const customStart = value => Math.max(.2,Math.min(.9,value ?? .5));
+    const defaultPolicy = stored.modelId === C.DEFAULT_MODEL_ID ? {full:.40,masked:.53} : {};
+    slider.value = profile?.full ?? customStart((policy || defaultPolicy).full);
+    maskedSlider.value = profile?.masked ?? customStart((policy || defaultPolicy).masked);
+  }
+
+  function renderStats() {
+    const scope = C.statsScope(stored);
+    const stats = (scope === null ? rawSettings.stats : rawSettings.modelStats?.[scope]) || {};
+    byId("stat-cb-count").textContent = (stats.clickbaitDetected || 0)+" bài";
+    byId("stat-total").textContent = (stats.totalScanned || 0)+" bài";
+  }
+
+  function connection(online, code, model) {
+    backend.classList.toggle("is-online",Boolean(online));
+    backend.classList.toggle("is-offline",!online);
+    backendText.textContent = online ? "Backend local đã kết nối" : P.unavailable(code);
+    if (model) {
+      byId("engine-meta").textContent = model.name+" · "+model.model_version+" · "+model.preprocessing_version;
+    } else {
+      byId("engine-meta").textContent = online ? "Chọn trạng thái kết nối để đọc phiên bản backend."
+        : C.MESSAGES[code] || C.MESSAGES.connection;
     }
   }
 
-  // 5. Truy vấn thống kê của tab đang mở
-  async function queryActiveTabSummary() {
-    if (!hasChromeExt) {
-      renderPageSummary({
-        domain: "vnexpress.net",
-        totalScanned: 24,
-        clickbaitCount: 4,
-        yellowCount: 5,
-        cleanCount: 15
-      });
-      return;
+  function loseSession(code) {
+    session = null;
+    pagePending = false;
+    clearTimeout(expiry);
+    renderModels();
+    connection(false,code);
+    renderPage(null,code);
+    const message = C.MESSAGES[code] || C.MESSAGES.connection;
+    if ((requested || quickEpoch) && (pending || quickEpoch || !result.textContent.includes(message))) {
+      clearQuick();
+      unclassified(message, code);
     }
+  }
 
+  function acceptSession(verified) {
+    if (session?.epoch === verified.epoch && session.checkedAt > verified.checkedAt) return;
+    session = verified;
+    catalogHealth = verified.model;
+    clearTimeout(expiry);
+    expiry = setTimeout(() => loseSession("connection"),C.SESSION_TTL_MS-(Date.now()-session.checkedAt));
+    connection(true,null,C.selectedModel(catalogHealth,stored));
+    renderModels();
+    applyThresholdValues();
+    labelThreshold();
+  }
+
+  async function checkBackend(showProgress = false) {
+    if (backend.disabled) return;
+    const revision = ++healthRevision;
+    const policy = C.policyKey(stored);
+    backend.disabled = true;
+    if (showProgress) backendText.textContent = "Đang kiểm tra backend local…";
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!tab || !tab.id) {
-        renderUnsupportedPage();
+      const response = await send("CHECK_BACKEND");
+      if (revision !== healthRevision) return;
+      if (!C.verifiedReply(response,stored) || response.online !== true) {
+        if (response?.code !== "settings_changed") loseSession(response?.ok ? "invalid_response" : response?.code || "connection");
         return;
       }
-
-      const resp = await chrome.tabs.sendMessage(tab.id, { type: "GET_PAGE_SUMMARY" });
-      if (!resp || !resp.ok || !resp.pageStats) {
-        renderUnsupportedPage();
-      } else {
-        renderPageSummary(resp.pageStats);
-      }
-    } catch (_) {
-      renderUnsupportedPage();
-    }
-
-    try {
-      const latest = await chrome.storage.local.get("stats");
-      if (latest && latest.stats) renderStats(latest.stats);
-    } catch (_) {
-      // Bỏ qua lỗi đọc lại storage
-    }
-  }
-
-  async function saveAndBroadcastSettings() {
-    const newSettings = {
-      enabled: toggleEnabled.checked,
-      blurClickbait: toggleBlur.checked,
-      showHoverSummary: toggleHover.checked,
-      showReadingAssistant: toggleReadingPill.checked,
-      sensitivity: Number(sliderSensitivity.value)
-    };
-
-    if (!hasChromeExt) return;
-
-    try {
-      await chrome.storage.local.set(newSettings);
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab && tab.id) {
-        const resp = await chrome.tabs.sendMessage(tab.id, {
-          type: "SETTINGS_UPDATED",
-          settings: newSettings
-        });
-        if (resp && resp.pageStats) {
-          renderPageSummary(resp.pageStats);
-        } else {
-          await queryActiveTabSummary();
+      const previous = session;
+      acceptSession(response.session);
+      const model = C.selectedModel(catalogHealth,stored);
+      if (quickEpoch && previous && C.identity(previous.model,stored) !== C.identity(session.model,stored)) clearQuick();
+      if (!model || model.status === "unavailable") {
+        const reason = model?.unavailable_reason || C.MESSAGES.model_unavailable;
+        if (requested && (quickEpoch || pending || result.hidden || !result.textContent.includes(reason))) {
+          clearQuick();
+          unclassified(reason, "model_unavailable");
         }
-        const latest = await chrome.storage.local.get("stats");
-        if (latest && latest.stats) renderStats(latest.stats);
+      } else if (requested && !pending && quickEpoch !== session.epoch) {
+        if (quickEpoch) clearQuick();
+        void runQuick(requested);
       }
-    } catch (_) {
-      // Tab hiện tại không chạy content script
-    }
-  }
-
-  toggleEnabled.addEventListener("change", () => void saveAndBroadcastSettings());
-  toggleBlur.addEventListener("change", () => void saveAndBroadcastSettings());
-  toggleHover.addEventListener("change", () => void saveAndBroadcastSettings());
-  toggleReadingPill.addEventListener("change", () => void saveAndBroadcastSettings());
-
-  sliderSensitivity.addEventListener("input", () => {
-    updateSensitivityLabel(Number(sliderSensitivity.value));
-  });
-  sliderSensitivity.addEventListener("change", () => void saveAndBroadcastSettings());
-
-  btnRescan.addEventListener("click", () => void saveAndBroadcastSettings());
-
-  btnOpenDemo.addEventListener("click", async () => {
-    if (!hasChromeExt) return;
-    try {
-      await chrome.tabs.create({ url: `${apiUrl}/demo-news` });
-    } catch (_) {
-      // Bỏ qua
-    }
-  });
-
-  btnResetStats.addEventListener("click", async () => {
-    const zeroStats = { totalScanned: 0, clickbaitDetected: 0, minutesSaved: 0 };
-    if (hasChromeExt) {
-      try {
-        await chrome.storage.local.set({ stats: zeroStats });
-      } catch (_) {
-        // Bỏ qua
-      }
-    }
-    renderStats(zeroStats);
-  });
-
-  // 6. Phân tích tiêu đề nhanh (Tab 2)
-  function renderQuickResult(result) {
-    const level = ["red", "yellow", "green"].includes(result.badge_level)
-      ? result.badge_level
-      : "green";
-    const pct = Math.round(Number(result.prob_clickbait || 0) * 100);
-    const ratio = Math.max(Number(result.prob_clickbait || 0), 0.04);
-
-    quickResultBox.className = `quick-result-box is-level-${level}`;
-    quickResultBox.setAttribute("role", "status");
-    quickResultBox.hidden = false;
-
-    const header = el("div", "qr-header");
-    const verdictWrap = el("div", "qr-verdict");
-    verdictWrap.append(
-      el("span", "qr-dot"),
-      document.createTextNode(formatVerdict(result))
-    );
-    header.append(verdictWrap, el("span", "qr-score", `${pct}%`));
-
-    const meter = el("div", "qr-meter");
-    const fill = el("div", "qr-meter-fill");
-    fill.style.setProperty("--score", String(ratio));
-    meter.appendChild(fill);
-
-    const nodes = [header, meter];
-
-    const reasonText = (result.reasons_vi && result.reasons_vi[0]) || "";
-    if (reasonText) {
-      nodes.push(el("p", "qr-reason", reasonText));
-    }
-
-    const triggers = result.trigger_words || [];
-    if (triggers.length > 0) {
-      const triggersWrap = el("div", "qr-triggers");
-      for (const trig of triggers) {
-        triggersWrap.appendChild(el("span", "qr-chip", trig.word));
-      }
-      nodes.push(triggersWrap);
-    }
-
-    if (result.is_clickbait && result.declickbait_title) {
-      const rewriteBox = el("div", "qr-rewrite");
-      rewriteBox.append(
-        el("span", "qr-rewrite-label", "Gợi ý tiêu đề trung lập"),
-        el("span", "qr-rewrite-text", result.declickbait_title)
-      );
-      nodes.push(rewriteBox);
-    }
-
-    quickResultBox.replaceChildren(...nodes);
-  }
-
-  function renderQuickError(message) {
-    quickResultBox.className = "quick-result-box";
-    quickResultBox.setAttribute("role", "alert");
-    quickResultBox.hidden = false;
-    quickResultBox.replaceChildren(el("p", "qr-error", message));
-  }
-
-  quickTitle.addEventListener("input", () => {
-    if (quickTitle.value.trim()) {
-      quickTitle.removeAttribute("aria-invalid");
-    }
-  });
-
-  checkerForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const title = (quickTitle.value || "").trim();
-    const lead = (quickLead.value || "").trim();
-
-    if (!title) {
-      quickTitle.setAttribute("aria-invalid", "true");
-      quickTitle.focus();
-      renderQuickError("Vui lòng nhập tiêu đề bài báo cần kiểm tra");
-      return;
-    }
-
-    quickTitle.removeAttribute("aria-invalid");
-    btnQuickCheck.disabled = true;
-    btnQuickCheck.textContent = "Đang phân tích...";
-
-    try {
-      let resp;
-      if (hasChromeExt) {
-        resp = await chrome.runtime.sendMessage({
-          type: "PREDICT_SINGLE",
-          title,
-          lead_paragraph: lead
-        });
-      } else {
-        resp = {
-          ok: true,
-          result: {
-            is_clickbait: true,
-            prob_clickbait: 0.84,
-            badge_level: "red",
-            trigger_words: [{ word: "bất ngờ" }, { word: "xôn xao" }],
-            reasons_vi: ["Chứa cụm từ kích thích tò mò và bỏ lửng chủ thể."],
-            declickbait_title: lead || "Thông tin sự việc được cơ quan chức năng xác nhận"
-          }
-        };
-      }
-
-      if (resp && resp.ok && resp.result) {
-        renderQuickResult(resp.result);
-      } else {
-        renderQuickError("Không thể phân tích tiêu đề lúc này");
-      }
-    } catch (_) {
-      renderQuickError("Mất kết nối tới bộ xử lý phân tích");
+      void querySummary();
+    } catch {
+      if (revision === healthRevision) loseSession("connection");
     } finally {
-      btnQuickCheck.disabled = false;
-      btnQuickCheck.textContent = "Phân tích tiêu đề";
+      backend.disabled = false;
+      if (policy !== C.policyKey(stored)) void checkBackend();
+    }
+  }
+
+  async function activeTab() {
+    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+    return tab?.id;
+  }
+
+  function renderPage(page,code) {
+    if (page?.modelId && page.modelId !== stored.modelId) return;
+    pagePending = page?.state === "pending";
+    state.dataset.state = page?.state || "idle";
+    state.classList.remove("is-clean","is-caution","is-clickbait");
+    if (pageCard) pageCard.classList.remove("has-warning","is-clean");
+    cleanBar.hidden = true;
+    byId("cp-domain").textContent = page?.domain || "Trang hiện tại";
+    rescan.disabled = rescanning || !page || !stored.enabled;
+    if (!stored.enabled || page?.state === "disabled") {
+      state.textContent = "Cảnh báo đang tắt";
+      pageDetails.textContent = "";
+    } else if (!page || page.error) {
+      state.textContent = "Chưa phân loại";
+      pageDetails.textContent = page?.error || C.MESSAGES[code] || "Mở một trang báo hỗ trợ để quét tiêu đề.";
+    } else if (page.state === "pending") {
+      const selected = C.selectedModel(catalogHealth, stored);
+      const loadingCold = selected && selected.status === "not_loaded";
+      state.textContent = loadingCold ? "Đang nạp mô hình…" : "Đang phân tích…";
+      pageDetails.textContent = page.totalFound
+        ? page.totalFound + " tiêu đề đang chờ kết quả."
+        : "Đang chuẩn bị quét trang hiện tại.";
+    } else if (page.totalScanned && C.validSession(session,stored) && C.validSession(page.session,stored)
+        && page.session.epoch === session.epoch && C.identity(page.session.model,stored) === C.identity(session.model,stored)) {
+      const {cleanCount:clean,scoreOnlyCount = 0} = page;
+      const classified = page.totalScanned-scoreOnlyCount;
+      state.textContent = classified ? page.clickbaitCount+" cảnh báo / "+classified+" bài" : "Đã tính điểm";
+      if (classified) {
+        state.classList.add(page.clickbaitCount ? "is-caution" : "is-clean");
+        if (pageCard) pageCard.classList.add(page.clickbaitCount ? "has-warning" : "is-clean");
+      }
+      pageDetails.textContent = (classified ? clean+" bài dưới ngưỡng cảnh báo. " : "")+
+        (scoreOnlyCount ? scoreOnlyCount+" bài chỉ có điểm (chưa có ngưỡng cho chế độ này)." : "");
+      const counts = {clean,caution:page.yellowCount,clickbait:page.clickbaitCount-page.yellowCount};
+      for (const [name,count] of Object.entries(counts)) byId("bar-"+name).style.flexGrow = count;
+      cleanBar.setAttribute("aria-label",clean+" bài dưới ngưỡng, "+page.clickbaitCount+" bài có cảnh báo");
+      cleanBar.hidden = !classified;
+    } else {
+      state.textContent = "Chưa phân loại";
+      pageDetails.textContent = "Chưa có tiêu đề phù hợp để phân loại.";
+    }
+    syncLoadingIndicator();
+  }
+
+  async function querySummary() {
+    const revision = ++summaryRevision;
+    try {
+      if (hasExtension) {
+        const tab = await activeTab();
+        const response = await chrome.tabs.sendMessage(tab,{type:"GET_PAGE_SUMMARY"});
+        if (summaryRevision === revision) renderPage(response?.pageStats);
+        return response?.pageStats;
+      }
+    } catch { /* An unsupported or closed page has no content script. */ }
+    if (summaryRevision === revision) renderPage(null);
+    return null;
+  }
+
+  function clearQuick() {
+    requestId++;
+    pending = false;
+    quickEpoch = null;
+    result.hidden = true;
+    result.replaceChildren();
+    form.removeAttribute("aria-busy");
+    check.disabled = !stored.enabled;
+    check.textContent = "Phân tích tiêu đề";
+    syncLoadingIndicator();
+  }
+
+  function quickError(message, kind = "error") {
+    result.hidden = false;
+    result.removeAttribute("data-loading");
+    result.setAttribute("role","alert");
+    const card = P.node("div","quick-error-card");
+    const head = P.node("div","quick-error-head");
+    const titleMap = {
+      model_unavailable: ["Mô hình không khả dụng", "Thiếu tệp"],
+      connection: ["Mất kết nối backend local", "Offline"],
+      invalid_input: ["Dữ liệu chưa hợp lệ", "Kiểm tra lại"],
+      error: ["Không thể phân tích", "Lỗi"]
+    };
+    const [headingText, pillText] = titleMap[kind] || titleMap.error;
+    head.append(P.node("span","quick-error-title",headingText), P.node("span","quick-error-pill",pillText));
+    card.append(head, P.node("p","quick-error-msg vn-acb-result-error",message));
+    if (kind === "model_unavailable" || kind === "connection") {
+      const actions = P.node("div","quick-error-actions");
+      if (kind === "model_unavailable" && stored.modelId !== C.DEFAULT_MODEL_ID) {
+        const fb = P.node("button","btn btn-primary btn-compact","Quay về LR H mặc định");
+        fb.type = "button";
+        fb.addEventListener("click", () => void save({modelId:C.DEFAULT_MODEL_ID,thresholdProfiles:stored.thresholdProfiles}));
+        actions.append(fb);
+      }
+      const retry = P.node("button","btn btn-secondary btn-compact","Kiểm tra lại");
+      retry.type = "button";
+      retry.addEventListener("click", () => void checkBackend(true));
+      actions.append(retry);
+      card.append(actions);
+    }
+    result.replaceChildren(card);
+  }
+
+  function unclassified(message, kind = "connection") {
+    quickError("Chưa phân loại. "+message, kind);
+  }
+
+  async function runQuick(value) {
+    const id = ++requestId;
+    pending = true;
+    const selected = C.selectedModel(catalogHealth, stored);
+    const loadingCold = selected && selected.status === "not_loaded";
+    check.disabled = true;
+    check.textContent = loadingCold ? "Đang nạp mô hình…" : "Đang phân tích…";
+    form.setAttribute("aria-busy","true");
+    result.hidden = false;
+    result.setAttribute("role","status");
+    result.dataset.loading = "";
+    const loadingMsg = loadingCold
+      ? "Đang nạp " + selected.display_name + " từ bộ nhớ cục bộ và phân tích…"
+      : "Đang phân tích tiêu đề…";
+    const bar = P.node("div", "loading-bar");
+    bar.append(P.node("span", "loading-bar-indeterminate"));
+    result.replaceChildren(P.node("p","vn-acb-result-muted",loadingMsg), bar);
+    syncLoadingIndicator();
+    try {
+      const response = await send(C.PREDICT.single,value);
+      if (id !== requestId) return;
+      if (C.replyResult(response,stored)) {
+        healthRevision++;
+        acceptSession(response.session);
+        quickEpoch = response.session.epoch;
+        result.removeAttribute("data-loading");
+        result.replaceChildren();
+        P.renderPrediction(result,response.result,{showMeter:true});
+        void querySummary();
+      } else {
+        const code = response?.ok ? "invalid_response" : response?.code || "connection";
+        if (!["invalid_input","settings_changed","disabled","model_unavailable"].includes(code)) {
+          healthRevision++;
+          loseSession(code);
+        } else {
+          unclassified(response?.error || C.MESSAGES[code] || C.MESSAGES.backend_error, code);
+          if (code === "model_unavailable") void checkBackend();
+        }
+      }
+    } catch {
+      if (id === requestId) {
+        healthRevision++;
+        loseSession("connection");
+      }
+    } finally {
+      if (id === requestId) {
+        pending = false;
+        check.disabled = !stored.enabled;
+        check.textContent = "Phân tích tiêu đề";
+        form.removeAttribute("aria-busy");
+        syncLoadingIndicator();
+      }
+    }
+  }
+
+  async function save(values) {
+    byId("settings-status").textContent = "";
+    if (!hasExtension) return;
+    try {
+      await chrome.storage.local.set(values);
+    } catch {
+      applySettings();
+      byId("settings-status").textContent = "Không thể lưu thiết lập. Thử lại.";
+    }
+  }
+
+  if (hasExtension) rawSettings = await chrome.storage.local.get(null).catch(() => ({}));
+  stored = C.normalizeSettings(rawSettings);
+  applySettings();
+  renderStats();
+  picker.addEventListener("change",() => void save({modelId:picker.value,thresholdProfiles:stored.thresholdProfiles}));
+  if (fallbackBtn) {
+    fallbackBtn.addEventListener("click", () => void save({modelId:C.DEFAULT_MODEL_ID,thresholdProfiles:stored.thresholdProfiles}));
+  }
+  if (retryBtn) {
+    retryBtn.addEventListener("click", () => void checkBackend(true));
+  }
+  for (const [key,input] of Object.entries(inputs)) {
+    input.addEventListener("change",() => {
+      const values = {[key]:input.checked};
+      if (key === "blurClickbait") values.blurExplicitChoice = true;
+      void save(values);
+    });
+  }
+  function saveThresholds() {
+    const profile = {mode:custom.checked ? "custom" : "model",full:Number(slider.value),masked:Number(maskedSlider.value)};
+    labelThreshold();
+    void save({thresholdProfiles:{...stored.thresholdProfiles,[stored.modelId]:profile}});
+  }
+  custom.addEventListener("change",saveThresholds);
+  for (const input of [slider,maskedSlider]) {
+    input.addEventListener("input",labelThreshold);
+    input.addEventListener("change",saveThresholds);
+  }
+  byId("btn-reset-thresholds").addEventListener("click",() => {
+    const profiles = {...stored.thresholdProfiles};
+    delete profiles[stored.modelId];
+    void save({thresholdProfiles:profiles});
+  });
+  backend.addEventListener("click",() => void checkBackend(true));
+
+  rescan.addEventListener("click",async () => {
+    rescanning = true;
+    rescan.disabled = true;
+    state.dataset.state = "pending";
+    state.textContent = "Đang phân tích…";
+    cleanBar.hidden = true;
+    syncLoadingIndicator();
+    try {
+      if (hasExtension) {
+        const tab = await activeTab();
+        await chrome.tabs.sendMessage(tab,{type:"RESCAN",waitForSummary:true});
+      }
+    } catch { /* querySummary supplies the unsupported-page state. */ }
+    finally {
+      rescanning = false;
+      syncLoadingIndicator();
+      await querySummary();
+      void checkBackend();
     }
   });
 
-  // Hỗ trợ Ctrl/Cmd + Enter trong ô nhập liệu
-  for (const textarea of [quickTitle, quickLead]) {
-    textarea.addEventListener("keydown", (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-        event.preventDefault();
-        checkerForm.requestSubmit();
+  byId("btn-open-demo").addEventListener("click",async () => {
+    if (hasExtension) await chrome.tabs.create({url:stored.apiUrl+"/demo-news"}).catch(() => {
+      pageDetails.textContent = "Không thể mở báo thử nghiệm.";
+    });
+  });
+  byId("btn-reset-stats").addEventListener("click",async () => {
+    if (!hasExtension) return;
+    try {
+      await chrome.storage.local.set({stats:{totalScanned:0,clickbaitDetected:0,minutesSaved:0},modelStats:{}});
+      byId("stats-status").textContent = "Đã đặt lại số liệu.";
+    } catch {
+      byId("stats-status").textContent = "Không thể đặt lại số liệu.";
+    }
+  });
+
+  if (hasExtension) {
+    chrome.runtime.onMessage.addListener((message,sender) => {
+      if (message.type === "PAGE_SUMMARY_CHANGED" && sender.tab?.id != null) {
+        void activeTab().then(tab => { if (tab === sender.tab.id) void querySummary(); }).catch(() => {});
       }
+    });
+    chrome.storage.onChanged.addListener((changes,area) => {
+      if (area !== "local") return;
+      if (changes.stats || changes.modelStats) {
+        for (const key of ["stats","modelStats"]) if (changes[key]) rawSettings[key] = changes[key].newValue;
+        renderStats();
+        void querySummary();
+      }
+      const keys = Object.keys(C.SETTINGS).filter(key => Object.hasOwn(changes,key));
+      if (!keys.length) return;
+      const before = C.policyKey(stored);
+      for (const key of keys) {
+        if (changes[key].newValue === undefined) delete rawSettings[key];
+        else rawSettings[key] = changes[key].newValue;
+      }
+      stored = C.normalizeSettings(rawSettings);
+      if (before !== C.policyKey(stored)) {
+        session = null;
+        clearTimeout(expiry);
+        healthRevision++;
+        summaryRevision++;
+        renderStats();
+        renderPage({state:"pending",totalFound:0});
+        byId("engine-meta").textContent = "Đang xác minh mô hình…";
+      }
+      if (!stored.enabled || keys.includes("enabled")) {
+        requested = null;
+        clearQuick();
+      } else if (before !== C.policyKey(stored) && requested) {
+        void runQuick(requested);
+      } else if (before !== C.policyKey(stored)) {
+        void checkBackend();
+      }
+      applySettings();
+      if (keys.includes("enabled") || before !== C.policyKey(stored)) void querySummary();
     });
   }
 
-  void checkBackendStatus();
-  void queryActiveTabSummary();
+  form.addEventListener("submit",event => {
+    event.preventDefault();
+    if (pending || !stored.enabled) return;
+    const headline = title.value.trim(), paragraph = lead.value.trim();
+    const badTitle = !headline || headline.length > 500, badLead = paragraph.length > 2500;
+    if (badTitle || badLead) {
+      const invalid = badTitle ? title : lead;
+      invalid.setAttribute("aria-invalid","true");
+      invalid.focus();
+      quickError(C.MESSAGES.invalid_input, "invalid_input");
+      return;
+    }
+    title.removeAttribute("aria-invalid");
+    lead.removeAttribute("aria-invalid");
+    requested = {title:headline,lead_paragraph:paragraph};
+    void runQuick(requested);
+  });
+  for (const input of [title,lead]) {
+    input.addEventListener("input",() => {
+      input.removeAttribute("aria-invalid");
+      requested = null;
+      clearQuick();
+    });
+    input.addEventListener("keydown",event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+  }
+  void checkBackend(true);
+  void querySummary();
+  if (hasExtension) setInterval(() => void checkBackend(),C.HEALTH_POLL_MS);
 });
