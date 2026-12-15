@@ -17,9 +17,13 @@ class MultiModelRoutes(unittest.TestCase):
             engine = ClickbaitInferenceEngine()
             with patch.object(app, "ENGINE", engine), TestClient(app.app) as http:
                 before = http.get("/api/health").json()
-                self.assertEqual(before["default_model_id"], "lr-h-d04-v2")
+                self.assertEqual(before["default_model_id"], "logistic-regression")
                 self.assertEqual(before["models_loaded"], [before["default_model"]])
-                self.assertEqual(len(before["models"]), 7)
+                self.assertEqual([m["id"] for m in before["models"]], [
+                    "logistic-regression", "linear-svm", "bilstm", "textcnn", "phobert-base-v2"])
+                for old_id in ("lr-h-legacy", "ensemble-4"):
+                    rejected = http.post("/api/predict", json={"title":"Tin mới", "model_choice":old_id})
+                    self.assertEqual(rejected.status_code, 422)
                 self.assertFalse(engine.assets)
                 for lead, override, expected in [("", None, .39), ("", .43, .43), ("Có sapo.", None, .29)]:
                     article = dict(title="Tin mới trong ngày", lead_paragraph=lead)

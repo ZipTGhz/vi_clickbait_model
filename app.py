@@ -37,31 +37,31 @@ DEMO_EXAMPLES = [
     [
         "Hé lộ danh tính người đàn ông bí ẩn xuất hiện cùng nữ diễn viên lúc nửa đêm khiến MXH xôn xao!",
         "Tối 25/10, đoàn làm phim xác nhận người đi cùng nữ diễn viên tại sân bay Tân Sơn Nhất là trợ lý sản xuất hỗ trợ lịch trình quay quảng cáo.",
-        "TF-IDF + Logistic Regression",
+        "Logistic Regression",
         None,
     ],
     [
         "Bất ngờ với thứ quả mọc dại đầy ở quê Việt Nam nhưng được bán giá tiền triệu tại nước ngoài, biết công dụng ai cũng ngỡ ngàng",
         "Quả tầm bóp (hay còn gọi là thù lù) từng mọc hoang ở nhiều vùng nông thôn Việt Nam hiện được xuất khẩu sang thị trường Nhật Bản và châu Âu nhờ giàu vitamin C.",
-        "TF-IDF + Logistic Regression",
+        "Logistic Regression",
         None,
     ],
     [
         "Cảng hàng không Vinh tạm dừng khai thác từ ngày 1/7 để nâng cấp đường băng",
         "Nghệ AnCảng hàng không quốc tế Vinh sẽ đóng cửa tạm thời trong 6 tháng nhằm sửa chữa đường cất hạ cánh và mở rộng sân đỗ tàu bay theo quy hoạch của Bộ Giao thông Vận tải.",
-        "TF-IDF + Logistic Regression",
+        "Logistic Regression",
         None,
     ],
     [
         "Ngân hàng Nhà nước giữ nguyên lãi suất điều hành nhằm ổn định thị trường tiền tệ quý IV - Báo Điện tử Chính phủ",
         "TTO - Ngày 26/10, Ngân hàng Nhà nước Việt Nam công bố báo cáo điều hành chính sách tiền tệ, tiếp tục duy trì mặt bằng lãi suất hỗ trợ doanh nghiệp phục hồi sản xuất.",
-        "TF-IDF + Logistic Regression",
+        "Logistic Regression",
         None,
     ],
     [
         "Chỉ vì một thói quen vào buổi sáng mà 90% người Việt mắc phải, người đàn ông 35 tuổi nhận cái kết đắng!",
         "Các bác sĩ Bệnh viện Bạch Mai vừa tiếp nhận một bệnh nhân nam 35 tuổi nhập viện do viêm loét dạ dày cấp tính vì thường xuyên bỏ bữa sáng và uống cà phê đặc khi bụng đói.",
-        "TF-IDF + Logistic Regression",
+        "Logistic Regression",
         None,
     ],
 ]

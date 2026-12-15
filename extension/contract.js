@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const MODEL = "TF-IDF + Logistic Regression";
-  const DEFAULT_MODEL_ID = "lr-h-d04-v2";
+  const MODEL = "Logistic Regression";
+  const DEFAULT_MODEL_ID = "logistic-regression";
   const LOCAL_URL = "http://127.0.0.1:7860";
   const SESSION_PROTOCOL = "verified-lr-session-1";
   const HEALTH_POLL_MS = 5_000;
@@ -53,12 +53,19 @@
   }
 
   function normalizeSettings(raw = {}) {
-    const modelId = validModelId(raw.modelId) ? raw.modelId : DEFAULT_MODEL_ID;
+    const previous = "lr-h-d04-v2";
+    const retired = id => id === "ensemble-4" || id === "lr-h-legacy";
+    const modelId = validModelId(raw.modelId) && raw.modelId !== previous && !retired(raw.modelId)
+      ? raw.modelId : DEFAULT_MODEL_ID;
     const sensitivity = validThreshold(raw.sensitivity) ? raw.sensitivity : SETTINGS.sensitivity;
-    const legacy = raw.thresholdProfiles == null && raw.thresholdMode === "custom" && validThreshold(raw.sensitivity);
+    const legacy = !retired(raw.modelId) && raw.thresholdProfiles == null && raw.thresholdMode === "custom" && validThreshold(raw.sensitivity);
     const thresholdProfiles = Object.fromEntries(Object.entries(raw.thresholdProfiles || {}).filter(([id,profile]) =>
-      validModelId(id) && ["model","custom"].includes(profile?.mode) &&
+      !retired(id) && validModelId(id) && ["model","custom"].includes(profile?.mode) &&
       validThreshold(profile.full) && validThreshold(profile.masked)));
+    if (thresholdProfiles[previous]) {
+      thresholdProfiles[DEFAULT_MODEL_ID] ??= thresholdProfiles[previous];
+      delete thresholdProfiles[previous];
+    }
     if (legacy) thresholdProfiles[modelId] = {mode:"custom",full:sensitivity,masked:sensitivity};
     const profile = thresholdProfiles[modelId];
     return {
@@ -133,7 +140,7 @@
   function catalog(health) {
     if (!health) return [];
     // Earlier backends only advertise LR via the flat health fields.
-    return health.models ?? [{id:DEFAULT_MODEL_ID,name:health.default_model,display_name:"Logistic Regression H d04-v2",
+    return health.models ?? [{id:DEFAULT_MODEL_ID,name:health.default_model,display_name:"Logistic Regression",
       model_version:health.model_version,preprocessing_version:health.preprocessing_version,
       status:"loaded",unavailable_reason:null,threshold_policy:health.threshold_policy}];
   }

@@ -1878,8 +1878,8 @@ body {
   text-align: start !important;
 }
 
-.gradio-container .prose .acb-7m-table :is(th, td),
-.acb-7m-table :is(th, td) {
+.gradio-container .prose .acb-5m-table :is(th, td),
+.acb-5m-table :is(th, td) {
   padding: 8px 9px !important;
   font-size: 12px !important;
 }

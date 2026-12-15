@@ -65,7 +65,7 @@ class ReadingModeTests(unittest.TestCase):
             self.assertIn("Điểm phân loại", view)
             self.assertIn("Làm tăng điểm", view)
             self.assertIn("Làm giảm điểm", view)
-            self.assertIn("lr-h-d04-v2-1", view)
+            self.assertIn("logistic-regression-v1", view)
             self.assertIn("Đóng góp có dấu vào logit", view)
 
     def test_blank_threshold_and_untrusted_text(self):

@@ -1,4 +1,4 @@
-"""Build local LR assets once and check both deserialized LR pipelines."""
+"""Build local LR assets once and verify the serialized classifier and shared DL features."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime
@@ -34,7 +34,7 @@ def staging_directory(parent):
         yield staging
     finally:
         if staging.exists():
-            for name in ("production.joblib","legacy.joblib","metadata.json"):
+            for name in ("production.joblib","dl_features.joblib","metadata.json"):
                 (staging/name).unlink(missing_ok=True)
             staging.rmdir()
 
@@ -51,24 +51,19 @@ def build(run, destination):
     destination.parent.mkdir(parents=True,exist_ok=True)
     # Fit only in this offline operation. Publish the directory after all checks.
     with staging_directory(destination.parent) as staging:
-        dimensions = {}
-        for prep, name in zip(VERSIONS,("legacy.joblib","production.joblib"),strict=True):
-            data = prepare(train,prep)
-            if prep==VERSIONS[0]:
-                verify_legacy(train,data,"train")
-            enc,lr,info = fit(data,Spec(*FAMILIES["H"]))
-            dimensions[prep] = info["dimensions"]
-            asset = dict(shared=enc.shared,title=enc.title,scaler=enc.scaler,alpha=enc.alpha,lr=lr)
-            if prep==VERSIONS[0]:
-                vocab = Vocabulary()
-                vocab.build_vocab(data.input_option_b.tolist())
-                asset["dl_words"] = vocab.word2idx
-                asset["dl_scaler"] = StandardScaler().fit(data[HC].to_numpy())
-            joblib.dump(asset,staging/name,compress=3)
-            print("Offline LR fit",prep,info["dimensions"],flush=True)
-        meta = dict(schema=1,model_version=MODEL_VERSION,legacy_lr_version="lr-h-legacy-v1-1",
-                    created=datetime.now().astimezone().isoformat(),preprocessing=VERSIONS[1],
-                    dimensions=dimensions[VERSIONS[1]],legacy_dimensions=dimensions[VERSIONS[0]],
+        data = prepare(train, VERSIONS[1])
+        enc, lr, info = fit(data, Spec(*FAMILIES["H"]))
+        asset = dict(shared=enc.shared, title=enc.title, scaler=enc.scaler, alpha=enc.alpha, lr=lr)
+        joblib.dump(asset, staging/"production.joblib", compress=3)
+        dl_data = prepare(train, VERSIONS[0])
+        verify_legacy(train, dl_data, "train")
+        vocab = Vocabulary()
+        vocab.build_vocab(dl_data.input_option_b.tolist())
+        features = dict(dl_words=vocab.word2idx, dl_scaler=StandardScaler().fit(dl_data[HC].to_numpy()))
+        joblib.dump(features, staging/"dl_features.joblib", compress=3)
+        meta = dict(schema=1,model_version=MODEL_VERSION,
+                    created=datetime.now().astimezone().isoformat(),preprocessing="vi-v2",
+                    dimensions=info["dimensions"],
                     hc_order=HC,alpha=1.,threshold_policy=dict(name="Balanced",full=.4,masked=.53),
                     parameters=dict(shared=10000,title=6000,ngram_range=[1,2],min_df=2,
                                     C=1.5,penalty="l2",class_weight="balanced",solver="lbfgs",seed=42),
@@ -76,7 +71,7 @@ def build(run, destination):
                     source_sha256={**hashes,str(source.relative_to(ROOT).as_posix()):digest(source)},
                     protocol_sha256=digest(run/"protocol.txt"),reference_atol=1e-12,
                     files={name:dict(bytes=(staging/name).stat().st_size,sha256=digest(staging/name))
-                           for name in ("production.joblib","legacy.joblib")})
+                           for name in ("production.joblib","dl_features.joblib")})
         write_json(staging/"metadata.json",meta)
         parity = verify(staging,reference,val)
         staging.rename(destination)
@@ -86,19 +81,19 @@ def build(run, destination):
 
 def verify(directory, reference, val):
     meta,production = load_production(directory)
-    legacy = load_asset(directory,meta,"legacy.joblib")
+    load_asset(directory,meta,"dl_features.joblib")
     rows = []
-    for prep,asset in zip(VERSIONS,(legacy,production),strict=True):
-        for mode,th in FIXED.items():
-            frame = prepare(val,prep,mode=="masked")
-            estimate = asset["lr"].predict_proba(matrix(asset,frame,meta["hc_order"]))[:,1]
-            ref = reference[(reference.preprocessing==prep)&(reference.model=="H")&(reference["mode"]==mode)]
-            for key in ("id","group_id","label_id"):
-                np.testing.assert_array_equal(ref[key],val[key])
-            np.testing.assert_allclose(estimate,ref.probability,atol=meta["reference_atol"],rtol=0)
-            np.testing.assert_array_equal(estimate>=th,ref.probability>=th)
-            rows.append(dict(preprocessing=prep,mode=mode,threshold=th,n=len(val),decisions_equal=True,
-                             max_abs_delta=float(np.max(np.abs(estimate-ref.probability)))))
+    prep, asset = VERSIONS[1], production
+    for mode,th in FIXED.items():
+        frame = prepare(val,prep,mode=="masked")
+        estimate = asset["lr"].predict_proba(matrix(asset,frame,meta["hc_order"]))[:,1]
+        ref = reference[(reference.preprocessing==prep)&(reference.model=="H")&(reference["mode"]==mode)]
+        for key in ("id","group_id","label_id"):
+            np.testing.assert_array_equal(ref[key],val[key])
+        np.testing.assert_allclose(estimate,ref.probability,atol=meta["reference_atol"],rtol=0)
+        np.testing.assert_array_equal(estimate>=th,ref.probability>=th)
+        rows.append(dict(preprocessing=prep,mode=mode,threshold=th,n=len(val),decisions_equal=True,
+                         max_abs_delta=float(np.max(np.abs(estimate-ref.probability)))))
     print("Verified serialized LR",rows,flush=True)
     return rows
 

@@ -106,7 +106,7 @@ def verify_result(out,score,mode,th,model=LR_NAME):
     assert out["effective_threshold"]==th and out["input_mode"]==mode
     assert out["effective_model"]==out["requested_model"]==model
     if model==LR_NAME:
-        assert out["model_version"]==MODEL_VERSION and out["preprocessing_version"]=="d04-v2"
+        assert out["model_version"]==MODEL_VERSION and out["preprocessing_version"]=="vi-v2"
         xai = out["xai"]
         assert abs(sum(v["contribution"] for v in xai["positive"]+xai["negative"])+xai["intercept"]-xai["logit"])<=1e-10
         np.testing.assert_allclose(1/(1+np.exp(-xai["logit"])),score,atol=TOL,rtol=0)
@@ -116,7 +116,8 @@ def check_routes(out):
     val = pd.read_csv(ROOT/"data/processed/val.csv",dtype={"id":str}).fillna("")
     ref = pd.read_csv(LR_REFERENCE/"confirmation/predictions.csv",dtype={"id":str},converters={"probability":float})
     ref = ref[(ref.preprocessing=="d04-v2")&(ref.model=="H")]
-    from app import ENGINE,run_gradio_analysis
+    from app import ENGINE, gradio_app
+    analyze = next(fn.fn for fn in gradio_app.fns.values() if getattr(fn.fn, "__name__", None) == "analyze_selected")
     rows,smoke = [],{}
     with local_server(out,1) as (http,url,pid,startup,health):
         write_json(out/"health.json",health)
@@ -145,10 +146,11 @@ def check_routes(out):
                                          model_version=result["model_version"]))
             item = articles[0]
             with patch.object(ENGINE,"_response",wraps=ENGINE._response) as render:
-                verdict,_,scores,hc,_ = run_gradio_analysis(item["title"],item["lead_paragraph"],LR_NAME,None)
+                verdict = analyze(item["title"], item["lead_paragraph"], 40, LR_NAME, 53, False)
             args = render.call_args.args
-            assert args[0:4]==(LR_NAME,"d04-v2",mode,reference[item["id"]]) and args[4]==th
-            assert scores and len(hc)==12 and "Điểm giật tít chưa hiệu chỉnh" in verdict
+            assert args[0:4]==(LR_NAME,"vi-v2",mode,reference[item["id"]]) and args[4]==th
+            assert len(args[8]) == 12 and "Điểm chưa hiệu chỉnh" in verdict
+            assert MODEL_VERSION in verdict and "Đóng góp có dấu vào logit" in verdict
             smoke["web_"+mode] = dict(score=args[3],threshold=args[4],mode=args[2],model=args[0])
         base = post(http,url,"/api/predict",{"title":"Quỹ quý?"})
         null = post(http,url,"/api/predict",{"title":"Quỹ quý?","lead_paragraph":None,"sensitivity":None})
@@ -223,7 +225,7 @@ def measure(folder):
                 add("server_rss_after_warm_bytes",psutil.Process(pid).memory_info().rss)
             except ImportError:
                 pass
-    for name in ("production.joblib","legacy.joblib","metadata.json"):
+    for name in ("production.joblib","dl_features.joblib","metadata.json"):
         add(name+"_bytes",(BUNDLE_DIR/name).stat().st_size)
     summary = percentile_table(marks)
     save(pd.DataFrame(marks),out/"timings.csv")
@@ -232,7 +234,7 @@ def measure(folder):
               logical_cpus=os.cpu_count(),python=sys.version,versions={k:version(k) for k in ("gradio","fastapi","uvicorn","numpy","scikit-learn")},
               iterations=30,cold_runs=3,warmup=3,batch_size=16,threads=1,
               fit_guard="TfidfVectorizer, LogisticRegression, MinMaxScaler, StandardScaler",
-              legacy_timing="not measured",summary=summary))
+              summary=summary))
     print("Benchmark",summary)
 
 

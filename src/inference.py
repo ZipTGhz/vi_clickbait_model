@@ -30,10 +30,10 @@ except ImportError:
     HAS_BS4 = False
 
 from src import phobert_assets
-from src.lr_bundle import (BATCH_LIMIT, BUNDLE_DIR, LEGACY_LR, LR_NAME, ROOT, ModelUnavailable,
+from src.lr_bundle import (BATCH_LIMIT, BUNDLE_DIR, LR_NAME, ROOT, ModelUnavailable,
                            InvalidInput, contributions, digest, load_asset, load_production,
                            matrix, validate_article, validate_override)
-from src.preprocess import (HANDCRAFTED_FEATURE_COLS, LEGACY_PREPROCESSING, prepare_article_text,
+from src.preprocess import (HANDCRAFTED_FEATURE_COLS, D04_PREPROCESSING, LEGACY_PREPROCESSING, prepare_article_text,
                             extract_handcrafted_features)
 
 HANDCRAFTED_LABELS_VI = {
@@ -72,10 +72,9 @@ SVM = "TF-IDF + Linear SVM"
 LSTM = "BiLSTM (Deep Learning)"
 CNN = "TextCNN (Deep Learning)"
 PHOBERT = "PhoBERT-base-v2 (Transformer)"
-ENSEMBLE = "Ensemble (Đa mô hình)"
 MODEL_IDS = {
-    LR_NAME: "lr-h-d04-v2", LEGACY_LR: "lr-h-legacy", SVM: "linear-svm",
-    LSTM: "bilstm", CNN: "textcnn", PHOBERT: "phobert-base-v2", ENSEMBLE: "ensemble-4",
+    LR_NAME: "logistic-regression", SVM: "linear-svm",
+    LSTM: "bilstm", CNN: "textcnn", PHOBERT: "phobert-base-v2",
 }
 MODELS = tuple(MODEL_IDS)
 MODEL_NAMES = {identifier: name for name, identifier in MODEL_IDS.items()}
@@ -84,9 +83,7 @@ HISTORICAL_FILES = {
     LSTM: "best_dl_bilstm_title_lead.pt",
     CNN: "best_dl_textcnn_title_lead.pt",
     PHOBERT: "phobert_best_checkpoint/phobert_head.joblib",
-    ENSEMBLE: "val_hyperparameter_benchmarks.json",
 }
-ENSEMBLE_MEMBERS = (SVM, LEGACY_LR, LSTM, CNN)
 PHOBERT_CHECKPOINT = phobert_assets.CHECKPOINT
 PHOBERT_THRESHOLD = .64  # best_threshold in the manifest-verified title+lead head.
 UNVERIFIED_THRESHOLD = "Chưa xác minh ngưỡng khi thiếu sapo. Có thể dùng ngưỡng tùy chỉnh."
@@ -127,28 +124,21 @@ class ClickbaitInferenceEngine:
             raise ModelUnavailable(model,"checkpoint lỗi hoặc SHA-256 không khớp "+name)
         return path
 
-    def _load_legacy(self, model):
-        return self._load_cached(LEGACY_LR, model)
-
     def _threshold_policy(self, model):
         if model == LR_NAME:
             return self.metadata["threshold_policy"]
         documented = VALIDATION_THRESHOLDS["policies"].get(MODEL_IDS[model], {})
         if (documented.get("model_version") == self._model_version(model)
-                and documented.get("preprocessing_version") == LEGACY_PREPROCESSING
+                and documented.get("preprocessing_version") == "vi-v1"
                 and {"full", "masked"} <= documented.keys()):
             return dict(name="Balanced validation 505", full=documented["full"], masked=documented["masked"],
                         source=VALIDATION_THRESHOLDS["source"])
-        if model == LEGACY_LR:
-            return dict(name="legacy", full=.5, masked=.5)
         threshold = PHOBERT_THRESHOLD if model == PHOBERT else .5
         return dict(name="validation-title-lead", full=threshold, masked=None)
 
     def _model_version(self, model):
         if model == LR_NAME:
             return self.metadata["model_version"]
-        if model == LEGACY_LR:
-            return self.metadata["legacy_lr_version"]
         return MODEL_IDS[model] + "-historical-1"
 
     def _availability_reason(self, model):
@@ -156,15 +146,10 @@ class ClickbaitInferenceEngine:
             return None
         if model in self.load_errors:
             return self.load_errors[model]
-        if model == LEGACY_LR and not (self.bundle_dir / "legacy.joblib").is_file():
-            return "Thiếu gói legacy.joblib."
+        if model in (LSTM, CNN) and not (self.bundle_dir / "dl_features.joblib").is_file():
+            return "Thiếu gói dl_features.joblib."
         if model in HISTORICAL_FILES and not (self.results_dir / HISTORICAL_FILES[model]).is_file():
             return "Thiếu checkpoint " + HISTORICAL_FILES[model]
-        dependencies = {LSTM: (LEGACY_LR,), CNN: (LEGACY_LR,), ENSEMBLE: ENSEMBLE_MEMBERS}
-        for member in dependencies.get(model, ()):
-            reason = self._availability_reason(member)
-            if reason:
-                return f"{member}: {reason}"
         if model in (LSTM, CNN, PHOBERT) and find_spec("torch") is None:
             return "Thiếu thư viện PyTorch."
         if model == PHOBERT:
@@ -184,11 +169,11 @@ class ClickbaitInferenceEngine:
                 reason = f"Không kiểm tra được tài nguyên cục bộ ({type(exc).__name__})."
             loaded = model == LR_NAME or model in self.assets
             catalog.append(dict(id=identifier, name=model,
-                                display_name="Logistic Regression H d04-v2" if model == LR_NAME else model,
+                                display_name=model,
                                 model_version=self._model_version(model), status="unavailable" if reason else
                                 "loaded" if loaded else "not_loaded", unavailable_reason=reason,
                                 threshold_policy=self._threshold_policy(model),
-                                preprocessing_version=self.metadata["preprocessing"] if model == LR_NAME else LEGACY_PREPROCESSING,
+                                preprocessing_version=self.metadata["preprocessing"] if model == LR_NAME else "vi-v1",
                                 xai_supported=model == LR_NAME))
         return catalog
 
@@ -198,7 +183,7 @@ class ClickbaitInferenceEngine:
             if key in self.assets:
                 return self.assets[key]
             try:
-                asset = self._open_legacy(key,requested)
+                asset = self._open_secondary(key,requested)
             except ModelUnavailable as exc:
                 self.load_errors[key] = exc.reason
                 raise
@@ -210,9 +195,7 @@ class ClickbaitInferenceEngine:
             self.load_errors.pop(key, None)
             return asset
 
-    def _open_legacy(self, key, requested):
-        if key==LEGACY_LR:
-            return load_asset(self.bundle_dir,self.metadata,"legacy.joblib",requested)
+    def _open_secondary(self, key, requested):
         if key==SVM:
             bundle = joblib.load(self._historical_file(HISTORICAL_FILES[key], requested))
             return dict(shared=bundle["vectorizer"],title=bundle["title_vec"],scaler=bundle["scaler"],
@@ -232,38 +215,23 @@ class ClickbaitInferenceEngine:
             path = self._historical_file(HISTORICAL_FILES[key], requested)
             import torch
             from src.models_dl import Vocabulary, BiLSTMClassifier, TextCNNClassifier
-            legacy = self._load_legacy(requested)
+            features = load_asset(self.bundle_dir, self.metadata, "dl_features.joblib", requested)
             vocab = Vocabulary()
-            vocab.word2idx = legacy["dl_words"]
+            vocab.word2idx = features["dl_words"]
             cls = BiLSTMClassifier if key==LSTM else TextCNNClassifier
             model = cls(vocab_size=len(vocab),hc_dim=len(HANDCRAFTED_FEATURE_COLS),dropout=.2)
             model.load_state_dict(torch.load(path,map_location="cpu",weights_only=True))
-            return model.eval(),vocab,legacy["dl_scaler"]
-        if key == ENSEMBLE:
-            path = self._historical_file(HISTORICAL_FILES[key], requested)
-            configs = json.loads(path.read_text("utf-8-sig"))["ensemble_comparison_configs"]
-            config = next(r for r in configs if "Ràng buộc đủ 4 mô hình" in r["config_name"])
-            weights = np.array([float(v) for v in config["weights_str"].strip("()").split(",")])
-            if weights.shape != (4,) or not np.isfinite(weights).all() or np.any(weights < 0) or not np.isclose(weights.sum(), 1):
-                raise ModelUnavailable(requested, "Trọng số Ensemble lịch sử không hợp lệ.")
-            for member in ENSEMBLE_MEMBERS:
-                self._load_cached(member, requested)
-            return weights
+            return model.eval(),vocab,features["dl_scaler"]
         raise ModelUnavailable(requested,"model không có trong danh mục")
 
-    def _legacy_scores(self, name, frame, hc):
-        if name in (LEGACY_LR,SVM):
+    def _secondary_scores(self, name, frame, hc):
+        if name == SVM:
             asset = self._load_cached(name)
-            estimator = asset["lr"] if name==LEGACY_LR else asset["estimator"]
-            if name==SVM:
-                # Historical artifact uses a scaler fitted on anonymous columns.
-                return estimator.predict_proba(hstack([asset["shared"].transform(frame.input_option_b),
-                    asset["title"].transform(frame.title_seg)*asset["alpha"],
-                    csr_matrix(asset["scaler"].transform(hc.to_numpy()))],format="csr"))[:,1]
-            return estimator.predict_proba(matrix(asset,frame.join(hc),HANDCRAFTED_FEATURE_COLS))[:,1]
-        if name==ENSEMBLE:
-            weights = self._load_cached(name)
-            return weights @ np.vstack([self._legacy_scores(member, frame, hc) for member in ENSEMBLE_MEMBERS])
+            # The SVM scaler was fitted on anonymous columns.
+            return asset["estimator"].predict_proba(hstack([
+                asset["shared"].transform(frame.input_option_b),
+                asset["title"].transform(frame.title_seg)*asset["alpha"],
+                csr_matrix(asset["scaler"].transform(hc.to_numpy()))],format="csr"))[:,1]
         if name==PHOBERT:
             bundle,tokenizer,backbone = self._load_cached(name)
             from src.models_bert import extract_phobert_embeddings
@@ -299,10 +267,14 @@ class ClickbaitInferenceEngine:
                 raise InvalidInput("Dùng sensitivity hoặc thresholds gồm full và masked.")
             for override in thresholds.values():
                 validate_override(override)
+        if model in ("lr-h-d04-v2", "TF-IDF + Logistic Regression"):
+            model = LR_NAME
+        if model in ("lr-h-legacy", "ensemble-4", "TF-IDF + Logistic Regression (legacy)", "Ensemble (Đa mô hình)"):
+            raise InvalidInput("Mô hình đã ngừng hỗ trợ. Vui lòng chọn lại mô hình.")
         model = MODEL_NAMES.get(model, model)
         if model not in MODELS:
             raise ModelUnavailable(model,"model không có trong danh mục")
-        prep = self.metadata["preprocessing"] if model==LR_NAME else LEGACY_PREPROCESSING
+        prep = D04_PREPROCESSING if model==LR_NAME else LEGACY_PREPROCESSING
         inputs = []
         for item in items:
             if not isinstance(item,dict):
@@ -319,7 +291,7 @@ class ClickbaitInferenceEngine:
             scores = self.production["lr"].predict_proba(design)[:,1]
         else:
             try:
-                scores = self._legacy_scores(model,frame,hc)
+                scores = self._secondary_scores(model,frame,hc)
             except ModelUnavailable:
                 raise
             except Exception as exc:
@@ -328,12 +300,13 @@ class ClickbaitInferenceEngine:
             raise ModelUnavailable(model, "Mô hình trả điểm phân loại không hợp lệ.")
         results = []
         policy = self._threshold_policy(model)
+        version = self.metadata["preprocessing"] if model == LR_NAME else "vi-v1"
         for i,(text,score) in enumerate(zip(frame.itertuples(index=False),scores,strict=True)):
             mode = "full" if text.lead_seg else "masked"
             override = sensitivity if thresholds is None else thresholds.get(mode)
             th = float(override) if override is not None else policy[mode]
             xai = contributions(self.production,design[i],self.metadata["hc_order"]) if model==LR_NAME else None
-            result = self._response(model,prep,mode,float(score),th,override is not None,policy["name"],
+            result = self._response(model,version,mode,float(score),th,override is not None,policy["name"],
                                     text,hc.iloc[i],xai,inputs[i])
             result["threshold_policy_reference"] = policy.get("source")
             if "id" in items[i]:

@@ -44,7 +44,7 @@ def run_xai_diagnostics(
         pred = engine.predict_single(
             title=title,
             lead_paragraph=lead,
-            model_choice="TF-IDF + Logistic Regression",
+            model_choice="Logistic Regression",
             sensitivity=0.50,
             include_phobert=False,
         )
@@ -99,13 +99,13 @@ def run_xai_diagnostics(
         "status": "AUTOMATIC_DIAGNOSTICS_ONLY_MANUAL_REVIEW_PENDING",
         "note": (
             "Số liệu dưới đây là các chỉ số chẩn đoán định lượng tự động đo trực tiếp từ mô hình "
-            f"TF-IDF + Logistic Regression trên {n_eval} mẫu Clickbait từ test.csv. "
+            f"Logistic Regression trên {n_eval} mẫu Clickbait từ test.csv. "
             "Phần đánh giá thủ công độc lập của 2 thành viên (Cohen's Kappa) cần được thực hiện "
             "lại thủ công vào các cột PENDING_MANUAL_REVIEW trong xai_declickbait_human_eval_50.csv."
         ),
         "n_evaluated_articles": n_eval,
         "sampling_method": f"Lấy mẫu ngẫu nhiên {n_eval} bài báo Clickbait từ test.csv (random_state={random_state}).",
-        "model_used": "TF-IDF + Logistic Regression",
+        "model_used": "Logistic Regression",
         "automated_diagnostics": {
             "has_title_trigger_count": int(out_df["has_title_trigger"].sum()),
             "has_title_trigger_rate": round(float(out_df["has_title_trigger"].mean()), 4),

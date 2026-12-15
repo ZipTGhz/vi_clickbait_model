@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import call, patch
 
 from src import phobert_assets as pb
-from src.web_presentation import build_seven_model_validation_html, validation_tables, validation_tables_display
+from src.web_presentation import build_five_model_validation_html, validation_tables, validation_tables_display
 
 
 class ReleaseAssetsTests(unittest.TestCase):
@@ -37,11 +37,11 @@ class ReleaseAssetsTests(unittest.TestCase):
     def test_research_assets_and_terminology(self):
         tables = list(validation_tables_display())
         self.assertEqual([len(frame) for _, frame, *_ in tables], [16, 77, 6])
-        seven = build_seven_model_validation_html()
-        self.assertEqual(seven.count("Đóng góp logit"), 1)
-        self.assertEqual(seven.count("Chưa hỗ trợ"), 6)
-        self.assertIn("Tổ hợp có trọng số", seven)
-        self.assertIn("PhoBERT-base-v2 (giữ nguyên tham số) + LR", seven)
+        five = build_five_model_validation_html()
+        self.assertEqual(five.count("Đóng góp logit"), 1)
+        self.assertEqual(five.count("Chưa hỗ trợ"), 4)
+        self.assertIn("Logistic Regression", five)
+        self.assertIn("PhoBERT-base-v2 (giữ nguyên tham số) + LR", five)
         self.assertIn("Giới hạn từ vựng (nhánh chung / nhánh tiêu đề)", next(validation_tables())[1].columns)
         for _, frame, _, note, _ in tables:
             self.assertNotRegex(note + frame.to_csv(index=False), r"(Dual|Single) TF-IDF")

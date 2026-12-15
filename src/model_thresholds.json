@@ -1,47 +1,33 @@
 {
   "source": "multi-model-threshold-20261214",
   "policies": {
-    "lr-h-legacy": {
-      "model": "lr-h-legacy",
-      "model_version": "lr-h-legacy-v1-1",
-      "preprocessing_version": "legacy-v1",
-      "full": 0.4,
-      "masked": 0.53
-    },
     "linear-svm": {
       "model": "linear-svm",
       "model_version": "linear-svm-historical-1",
-      "preprocessing_version": "legacy-v1",
+      "preprocessing_version": "vi-v1",
       "full": 0.29,
       "masked": 0.39
     },
     "bilstm": {
       "model": "bilstm",
       "model_version": "bilstm-historical-1",
-      "preprocessing_version": "legacy-v1",
+      "preprocessing_version": "vi-v1",
       "full": 0.47,
       "masked": 0.73
     },
     "textcnn": {
       "model": "textcnn",
       "model_version": "textcnn-historical-1",
-      "preprocessing_version": "legacy-v1",
+      "preprocessing_version": "vi-v1",
       "full": 0.37,
       "masked": 0.67
     },
     "phobert-base-v2": {
       "model": "phobert-base-v2",
       "model_version": "phobert-base-v2-historical-1",
-      "preprocessing_version": "legacy-v1",
+      "preprocessing_version": "vi-v1",
       "full": 0.51,
       "masked": 0.58
-    },
-    "ensemble-4": {
-      "model": "ensemble-4",
-      "model_version": "ensemble-4-historical-1",
-      "preprocessing_version": "legacy-v1",
-      "full": 0.37,
-      "masked": 0.56
     }
   }
 }

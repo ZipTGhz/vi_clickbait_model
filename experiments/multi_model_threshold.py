@@ -17,9 +17,9 @@ from experiments.lr_runtime_benchmark import no_fit
 from experiments.tfidf_vocab_sweep import ROOT, run_dir, sha, splits
 from src.inference import ClickbaitInferenceEngine, MODEL_NAMES
 
-PRODUCTION = "lr-h-d04-v2"
+PRODUCTION = "logistic-regression"
 LOCKED_REFERENCE = {"full": (.50, .40, .34), "masked": (.64, .53, .48)}
-HISTORICAL = {"lr-h-legacy": (.50, .50), "phobert-base-v2": (.64, None),
+HISTORICAL = {"phobert-base-v2": (.64, None),
               PRODUCTION: (.40, .53)}
 
 

@@ -9,13 +9,12 @@ import joblib
 import numpy as np
 from scipy.sparse import csr_matrix, hstack
 
-from src.preprocess import D04_PREPROCESSING, HANDCRAFTED_FEATURE_COLS, HAS_PYVI
+from src.preprocess import HANDCRAFTED_FEATURE_COLS, HAS_PYVI
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_DIR = ROOT / "artifacts" / "phase3b"
-LR_NAME = "TF-IDF + Logistic Regression"
-LEGACY_LR = LR_NAME + " (legacy)"
-MODEL_VERSION = "lr-h-d04-v2-1"
+LR_NAME = "Logistic Regression"
+MODEL_VERSION = "logistic-regression-v1"
 PACKAGES = ("scikit-learn", "numpy", "scipy", "pandas", "pyvi", "joblib")
 TITLE_LIMIT, LEAD_LIMIT, BATCH_LIMIT = 500, 2500, 100
 THRESHOLD_MIN, THRESHOLD_MAX = .2, .9
@@ -56,7 +55,7 @@ def read_metadata(directory):
     try:
         metadata = json.loads((Path(directory)/"metadata.json").read_text(encoding="utf-8"))
         if (metadata["schema"] != 1 or metadata["model_version"] != MODEL_VERSION
-                or metadata["preprocessing"] != D04_PREPROCESSING
+                or metadata["preprocessing"] != "vi-v2"
                 or metadata["hc_order"] != HANDCRAFTED_FEATURE_COLS or metadata["dimensions"] != 15242
                 or metadata["threshold_policy"]["name"] != "Balanced"):
             raise ValueError("metadata không tương thích")

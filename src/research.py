@@ -11,11 +11,9 @@ from src.evaluate import compute_metrics
 
 TITLE = "Only Title"
 BOTH = "Title + Lead"
-LR = "TF-IDF + Logistic Regression"
+LR = "Logistic Regression"
 SVM = "TF-IDF + Linear SVM"
 PB = "PhoBERT-base-v2"
-ENSEMBLE = "Hybrid Ensemble (Title + Lead)"
-COMPONENTS = tuple(f"{name} ({BOTH})" for name in (SVM, LR, "BiLSTM", "TextCNN"))
 
 
 @dataclass(frozen=True)

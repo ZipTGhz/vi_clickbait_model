@@ -27,8 +27,8 @@ test("Extension rendering ignores a cached legacy suggestion but preserves sapo 
   }
   const result = {
     score:0.82, is_clickbait:true, label:"clickbait", effective_threshold:0.4,
-    effective_model:"TF-IDF + Logistic Regression", model_id:"lr-h-d04-v2", model_version:"lr-h-d04-v2-1",
-    preprocessing_version:"d04-v2", input_mode:"full", threshold_source:"model_default",
+    effective_model:"Logistic Regression", model_id:"logistic-regression", model_version:"logistic-regression-v1",
+    preprocessing_version:"vi-v2", input_mode:"full", threshold_source:"model_default",
     quick_summary:"Ban tổ chức công bố thời gian tiếp nhận hồ sơ.",
     preprocessing:{raw_title:"Bất ngờ: Ban tổ chức công bố thời gian tiếp nhận hồ sơ!"},
     rewrite_method:"heuristic", declickbait_title:"LEGACY HEADLINE MUST NEVER BE RENDERED",

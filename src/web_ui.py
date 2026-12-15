@@ -8,12 +8,12 @@ from src.inference import MODELS
 from src.lr_bundle import LR_NAME, InvalidInput, ModelUnavailable
 from src.web_presentation import (
     EMPTY_RESULT, ROOT, RUNS, SCOPE, build_final_test_summary_html,
-    build_seven_model_validation_html, build_verdict_card_html, confusion_html,
+    build_five_model_validation_html, build_verdict_card_html, confusion_html,
     error_card, model_status_html, number, threshold_source, validation_tables,
     validation_tables_display, verdict,
 )
 
-MODEL_CHOICES = [(("Logistic Regression H d04-v2 (mặc định)" if name == LR_NAME else name), name) for name in MODELS]
+MODEL_CHOICES = [(("Logistic Regression (mặc định)" if name == LR_NAME else name), name) for name in MODELS]
 HEALTH_JS = """
 document.documentElement.lang = "vi";
 const button = element.querySelector("#acb-health");
@@ -56,7 +56,7 @@ function enhanceResultTracker() {
   }
   const meta = root.querySelector("#article-model-meta .acb-model-meta");
   const modelStatus = meta?.dataset?.modelStatus || "loaded";
-  const modelName = meta?.dataset?.modelName || "Logistic Regression H";
+  const modelName = meta?.dataset?.modelName || "Logistic Regression";
   const coldHint = meta?.dataset?.coldHint || "ước tính 2–10 giây";
   const isCold = modelStatus === "not_loaded";
   if (!card) {
@@ -235,7 +235,7 @@ MASTHEAD_HTML = f"""
         </div>
         <h1 class="acb-masthead-title">Phân tích và giải thích tin giật tít tiếng Việt</h1>
         <p class="acb-masthead-desc">
-            Phân tích tiêu đề và sapo bằng 7 mô hình. Chỉ LR H d04-v2 giải thích đóng góp của từng đặc trưng (XAI).
+            Phân tích tiêu đề và sapo bằng 5 mô hình. Chỉ Logistic Regression giải thích đóng góp của từng đặc trưng (XAI).
         </p>
     </div>
     <div class="acb-masthead-actions">
@@ -432,7 +432,7 @@ def _prediction_error(exc):
 
 
 def _historical_name(row):
-    return row["model"].replace("Hybrid Ensemble", "Tổ hợp có trọng số")
+    return row["model"]
 
 
 def _historical_table(rows):
@@ -474,14 +474,14 @@ def _recorded_research(engine, compare_block_fn):
 
     gr.HTML(build_final_test_summary_html())
 
-    gr.HTML(build_seven_model_validation_html())
+    gr.HTML(build_five_model_validation_html())
 
     compare_block_fn()
 
     with gr.Column(elem_classes=["acb-research-card"]):
         gr.Markdown("### Biểu đồ dữ liệu và kết quả nghiên cứu\nCác biểu đồ trích xuất từ dữ liệu và thực nghiệm đã khóa. Bấm vào từng ảnh để phóng to.")
         figure_files = [
-            (RUNS / "multi-model-threshold-20261214" / "results" / "recall_fpr.png", "Đối chiếu Recall và FPR của 7 mô hình (Validation N = 505)"),
+            (RUNS / "multi-model-threshold-20261214" / "results" / "recall_fpr.png", "Đối chiếu Recall và FPR của 5 mô hình (Validation N = 505)"),
             (ROOT / "outputs" / "figures" / "01_label_distribution.png", "Phân phối nhãn Clickbait và Non-Clickbait"),
             (ROOT / "outputs" / "figures" / "02_source_category_distribution.png", "Phân bố theo nguồn báo và chuyên mục"),
             (ROOT / "outputs" / "figures" / "03_text_length_distribution.png", "Độ dài tiêu đề và đoạn mở đầu (Sapo)"),
@@ -531,9 +531,9 @@ def _recorded_research(engine, compare_block_fn):
 
     with gr.Accordion("Đối chiếu kết quả lịch sử trên tập Test (N = 506 · tham khảo lịch sử)", open=False):
         gr.Markdown(
-            "Kết quả lưu từ pipeline lịch sử với cấu hình và tiền xử lý thời điểm đó, chỉ dùng để đối chiếu tham khảo. "
+            "Tám kết quả của bốn mô hình đối chiếu, mỗi mô hình có hai dạng đầu vào. Các kết quả được lưu từ pipeline lịch sử với cấu hình và tiền xử lý thời điểm đó, chỉ dùng để đối chiếu tham khảo. "
             "**Lưu ý:** Tập Test (N = 506) đã từng được quan sát trong các lượt đánh giá lịch sử nên **không phải tập test hoàn toàn độc lập**; "
-            "kết quả production đã khóa của **Logistic Regression H d04-v2** được trình bày tách biệt ở đầu trang."
+            "kết quả production đã khóa của **Logistic Regression** được trình bày tách biệt ở đầu trang."
         )
         if engine.benchmarks:
             _dataframe(_historical_table(engine.benchmarks))
@@ -743,7 +743,7 @@ def build_web_ui(engine, extract_url, examples):
 
                             with gr.Column(elem_classes=["acb-config-card"]):
                                 model = gr.Dropdown(
-                                    label="Mô hình suy diễn (7 mô hình)",
+                                    label="Mô hình suy diễn (5 mô hình)",
                                     choices=MODEL_CHOICES,
                                     value=LR_NAME,
                                     filterable=False,

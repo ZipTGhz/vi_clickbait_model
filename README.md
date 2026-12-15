@@ -4,7 +4,7 @@ Web App Gradio và tiện ích Chrome/Edge Manifest V3 dùng chung API FastAPI t
 
 ## Chuẩn bị bản chạy
 
-Làm việc tại gốc dự án. [Danh sách tệp](release/files.csv) tách hai phạm vi. `runtime` phục vụ cả bảy mô hình, Web, Extension và tab nghiên cứu. Thêm `research` để kiểm thử và đối chiếu dữ liệu đã khóa. Cột `distribution` quy định cách nhận tệp theo kế hoạch phát hành.
+Làm việc tại gốc dự án. [Danh sách tệp](release/files.csv) tách hai phạm vi. `runtime` phục vụ cả năm mô hình, Web, Extension và tab nghiên cứu. Thêm `research` để kiểm thử và đối chiếu dữ liệu đã khóa. Cột `distribution` quy định cách nhận tệp theo kế hoạch phát hành.
 
 | Nhóm | Cách sử dụng |
 |---|---|
@@ -40,36 +40,36 @@ Suy diễn và trích xuất đặc trưng chỉ nạp revision cục bộ đã 
 
 ## Khởi động và dùng thử
 
-Chạy `python app.py` hoặc `start_app.bat` trên Windows, `bash start_app.sh` trên hệ tương thích đã cài venv. Giữ địa chỉ mặc định [127.0.0.1:7860](http://127.0.0.1:7860/) để tiện ích kết nối. Dừng bằng Ctrl+C tại terminal chạy ứng dụng. Kiểm tra [health](http://127.0.0.1:7860/api/health) để xem `default_model_id`, `models`, phiên bản, ngưỡng và trạng thái. LR mặc định nạp lúc khởi động. Sáu mô hình còn lại nạp khi chọn lần đầu. `not_loaded` chưa đảm bảo checkpoint sẽ nạp thành công.
+Chạy `python app.py` hoặc `start_app.bat` trên Windows, `bash start_app.sh` trên hệ tương thích đã cài venv. Giữ địa chỉ mặc định [127.0.0.1:7860](http://127.0.0.1:7860/) để tiện ích kết nối. Dừng bằng Ctrl+C tại terminal chạy ứng dụng. Kiểm tra [health](http://127.0.0.1:7860/api/health) để xem `default_model_id`, `models`, phiên bản, ngưỡng và trạng thái. LR mặc định nạp lúc khởi động. Bốn mô hình còn lại nạp khi chọn lần đầu. `not_loaded` chưa đảm bảo checkpoint sẽ nạp thành công.
 
 - **Phân tích bài báo & XAI** — Nhập tiêu đề và sapo tùy chọn hoặc chọn **Nạp bài mẫu**, chọn mô hình rồi nhấn **Phân tích bài báo**. **Trích xuất URL** cần mạng tới trang báo. Có thể bật **Tùy chỉnh hai ngưỡng** từ 20% đến 90% và khôi phục mặc định.
-- **Kết quả nghiên cứu** — So sánh các mô hình trên cùng đầu vào. Xem riêng Test đã khóa, ngưỡng Validation, bảy ảnh EDA và nghiên cứu, ba bảng thực nghiệm chi tiết và 14 dòng kết quả lịch sử. Thiếu tệp có thể khiến hình hoặc bảng không xuất hiện dù health vẫn báo OK.
+- **Kết quả nghiên cứu** — So sánh các mô hình trên cùng đầu vào. Xem riêng Test đã khóa, ngưỡng Validation, bảy ảnh EDA và nghiên cứu, ba bảng thực nghiệm chi tiết và 8 dòng kết quả lịch sử. Thiếu tệp có thể khiến hình hoặc bảng không xuất hiện dù health vẫn báo OK.
 - **Extension** — Mở `chrome://extensions/` hoặc `edge://extensions/`, bật Developer mode, chọn Load unpacked rồi chọn thư mục `extension/`. Tải lại [báo mẫu](http://127.0.0.1:7860/demo-news) hoặc trang được khai báo trong `extension/manifest.json`. Trong **Tổng quan**, chọn mô hình, kiểm tra nhãn cạnh tiêu đề và mở phần giải thích. Ngưỡng tùy chỉnh được lưu riêng theo mô hình. Làm mờ tắt mặc định. Có thể tắt cảnh báo để phục hồi hiển thị.
 
 Service worker `verified-worker.js` dùng backend cục bộ. Mất kết nối hoặc thiếu mô hình thì tiện ích báo chưa phân loại, không tự chuyển mô hình. `model_weights.json` là đối chứng JavaScript lịch sử. Trang demo có thể tải phông chữ ngoài. URL, nội dung bài và phản hồi có thể nhạy cảm. Không đưa `outputs/results/user_feedback.jsonl` lên Git.
 
-## Bảy cấu hình và ngưỡng Balanced
+## Năm cấu hình và ngưỡng Balanced
 
 | ID | Cấu hình | Có sapo | Thiếu sapo |
 |---|---|---:|---:|
-| `lr-h-d04-v2` | Logistic Regression H d04-v2 mặc định, có XAI | 0,40 | 0,53 |
-| `lr-h-legacy` | LR H với tiền xử lý cũ | 0,40 | 0,53 |
+| `logistic-regression` | Logistic Regression mặc định, có XAI | 0,40 | 0,53 |
 | `linear-svm` | TF-IDF và Linear SVM | 0,29 | 0,39 |
 | `bilstm` | BiLSTM | 0,47 | 0,73 |
 | `textcnn` | TextCNN | 0,37 | 0,67 |
 | `phobert-base-v2` | Trích xuất biểu diễn từ PhoBERT giữ nguyên tham số, phân loại bằng LR | 0,51 | 0,58 |
-| `ensemble-4` | Trung bình có trọng số của SVM, LR cũ, BiLSTM và TextCNN | 0,37 | 0,56 |
 
-Cảnh báo khi điểm chưa làm tròn ≥ ngưỡng của chế độ sau tiền xử lý. Balanced giới hạn 70 cảnh báo nhầm trên 348 bài non-clickbait của Validation. LR mặc định đọc metadata của gói LR, sáu cấu hình phụ đọc [registry](src/model_thresholds.json). Thay ngưỡng giữ nguyên điểm và đóng góp.
+Khi nâng cấp, dùng đồng bộ metadata mới, production.joblib và dl_features.joblib. Gói dl_features chỉ chứa từ vựng và bộ chuẩn hóa dùng chung cho BiLSTM và TextCNN. Logistic Regression dùng phiên bản logistic-regression-v1, tiền xử lý vi-v2. Bốn mô hình còn lại giữ cách tiền xử lý vi-v1. Tiện ích chuyển cấu hình của Logistic Regression sang ID mới, giữ ngưỡng riêng và đặt lại lựa chọn đã ngừng hỗ trợ về mô hình mặc định. API chấp nhận tên và ID cũ của Logistic Regression. Yêu cầu chỉ định mô hình đã ngừng hỗ trợ trả HTTP 422 để người gọi lựa chọn lại.
 
-**XAI chỉ dành cho LR H d04-v2.** Mô hình ghép TF-IDF tiêu đề kèm sapo, TF-IDF riêng cho tiêu đề và 12 đặc trưng thủ công, tổng cộng 15.242 chiều. Mỗi cột đóng góp giá trị đặc trưng nhân hệ số. Cộng tất cả đóng góp với hệ số chặn để tái dựng logit. Giao diện hiển thị các đóng góp nổi bật theo hai dấu. Đây là giải thích cục bộ, không suy ra quan hệ nhân quả.
+Cảnh báo khi điểm chưa làm tròn ≥ ngưỡng của chế độ sau tiền xử lý. Balanced giới hạn 70 cảnh báo nhầm trên 348 bài non-clickbait của Validation. LR mặc định đọc metadata của gói LR, bốn cấu hình phụ đọc [registry](src/model_thresholds.json). Thay ngưỡng giữ nguyên điểm và đóng góp.
+
+**XAI chỉ dành cho Logistic Regression.** Mô hình ghép TF-IDF tiêu đề kèm sapo, TF-IDF riêng cho tiêu đề và 12 đặc trưng thủ công, tổng cộng 15.242 chiều. Mỗi cột đóng góp giá trị đặc trưng nhân hệ số. Cộng tất cả đóng góp với hệ số chặn để tái dựng logit. Giao diện hiển thị các đóng góp nổi bật theo hai dấu. Đây là giải thích cục bộ, không suy ra quan hệ nhân quả.
 
 ### API cục bộ
 
 Ví dụ PowerShell sau khi khởi động server
 
 ```powershell
-$body = @{ title = "Cầu mới mở cửa ngày mai"; model_choice = "lr-h-d04-v2" } | ConvertTo-Json
+$body = @{ title = "Cầu mới mở cửa ngày mai"; model_choice = "logistic-regression" } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:7860/api/predict -ContentType 'application/json; charset=utf-8' -Body $body
 ```
 
@@ -88,8 +88,8 @@ node --test tests/*.mjs
 python -B run_pipeline.py --help
 ```
 
-- Tách theo cụm tiêu đề trùng hoặc gần trùng. Train 2.364, Validation 505, Test 506. So `FINAL_MODEL_LOCK.json`, `FINAL_TEST_PREDICTIONS.csv` và `FINAL_TEST_METRICS.json`. Test từng được quan sát, dùng mô tả kết quả đã khóa. Macro-F1 của LR H d04-v2 là 0,7825 có sapo và 0,7653 khi che sapo trên cùng các ID.
-- Đối chiếu 7.070 điểm và 14 ngưỡng Balanced trong `experiments/runs/multi-model-threshold-20261214/results/`. Trong hồ sơ nghiên cứu riêng, dùng `final_scientific_closure/` cho CV, paired bootstrap và LOSO theo V7.1. Các bảng thống kê lịch sử có sai khác đã biết. Một số script lịch sử cần ref Git và bản lưu riêng.
+- Tách theo cụm tiêu đề trùng hoặc gần trùng. Train 2.364, Validation 505, Test 506. So `FINAL_MODEL_LOCK.json`, `FINAL_TEST_PREDICTIONS.csv` và `FINAL_TEST_METRICS.json`. Test từng được quan sát, dùng mô tả kết quả đã khóa. Macro-F1 của Logistic Regression là 0,7825 có sapo và 0,7653 khi che sapo trên cùng các ID.
+- Đối chiếu 5.050 điểm và 10 ngưỡng Balanced trong `experiments/runs/multi-model-threshold-20261214/results/`. Trong kho lưu trữ riêng, dùng bộ hồ sơ nghiên cứu gốc cho CV, paired bootstrap và LOSO theo V7.1. Các bảng thống kê lịch sử có sai khác đã biết. Một số script lịch sử cần ref Git và bản lưu riêng.
 - Khi được phép thực hiện **thí nghiệm mới** trên bản làm việc riêng, `python run_pipeline.py` huấn luyện trên split cố định, chọn bằng Validation và dừng sau khi khóa. `--final` thực hiện lượt mới gồm cả chấm Test, `--statistics` cần đi cùng `--final`. Mỗi lượt ghi dưới `experiments/runs/<id>/`. Pipeline này không tái tạo nguyên trạng mọi giai đoạn của báo cáo V7.1. Cài đặt và dùng ứng dụng không cần chạy huấn luyện.
 - **Human Evaluation XAI** đã hoàn tất trên 50 bài với hai người chấm độc lập. Xem mục 4.7 của báo cáo V8. Panel, hai phiếu và script tổng hợp được lưu riêng ngoài repo. Khi đối chiếu, dùng `aggregate_xai.py` trong bộ hồ sơ đã nghiệm thu cho hai tiêu chí `xai_keyword_relevance` và `explanation_usefulness`. Giữ nguyên các phiếu và tập mẫu.
 
@@ -104,6 +104,6 @@ Trong `tests/`, các tệp bắt đầu bằng `test_` được đặt theo hàn
 | So sánh tiền xử lý và ngưỡng của LR | [`lr_preprocessing_comparison`](experiments/lr_preprocessing_comparison.py) |
 | Đóng gói và kiểm tra LR | [`package_lr_bundle`](experiments/package_lr_bundle.py) |
 | Đo thời gian chạy và đối chiếu dự đoán | [`lr_runtime_benchmark`](experiments/lr_runtime_benchmark.py) |
-| Đối chiếu ngưỡng của bảy mô hình | [`multi_model_threshold`](experiments/multi_model_threshold.py) |
+| Đối chiếu ngưỡng của năm mô hình | [`multi_model_threshold`](experiments/multi_model_threshold.py) |
 
 Xem tham số bằng `python -B -m experiments.tfidf_vocab_sweep --help`. Các mô-đun tạo kết quả có thể huấn luyện hoặc ghi tệp và cần giao thức cùng dữ liệu riêng. Giữ nguyên ID lượt chạy trong `experiments/runs/` và tên thư mục artifact để đọc đúng bằng chứng đã khóa.

@@ -119,7 +119,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       picker.dataset.catalog = signature;
       picker.replaceChildren();
       if (!selected) {
-        const option = P.node("option",null,stored.modelId === C.DEFAULT_MODEL_ID ? "Logistic Regression H d04-v2" : stored.modelId);
+        const option = P.node("option",null,stored.modelId === C.DEFAULT_MODEL_ID ? "Logistic Regression" : stored.modelId);
         option.value = stored.modelId;
         option.disabled = true;
         picker.append(option);
@@ -367,7 +367,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (kind === "model_unavailable" || kind === "connection") {
       const actions = P.node("div","quick-error-actions");
       if (kind === "model_unavailable" && stored.modelId !== C.DEFAULT_MODEL_ID) {
-        const fb = P.node("button","btn btn-primary btn-compact","Quay về LR H mặc định");
+        const fb = P.node("button","btn btn-primary btn-compact","Quay về Logistic Regression");
         fb.type = "button";
         fb.addEventListener("click", () => void save({modelId:C.DEFAULT_MODEL_ID,thresholdProfiles:stored.thresholdProfiles}));
         actions.append(fb);

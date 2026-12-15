@@ -20,7 +20,7 @@ from scipy.sparse import csr_matrix
 
 from src import statistical_evaluation as statistics
 from src.evaluate import compute_metrics
-from src.inference import ClickbaitInferenceEngine, LEGACY_LR
+from src.inference import ClickbaitInferenceEngine, SVM
 from src.api_inputs import SinglePredictRequest, BatchPredictRequest
 from src.lr_bundle import ModelUnavailable
 from src.preprocess import normalize_unicode_and_tone
@@ -28,7 +28,7 @@ from src.preprocess import normalize_unicode_and_tone
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "outputs/results"
-ENSEMBLE = "Hybrid Ensemble (Title + Lead)"
+SVM_PAIR = "Linear SVM (Title + Lead)"
 
 
 def csv_rows(path):
@@ -125,7 +125,7 @@ class MetricTests(unittest.TestCase):
 
     def test_main_historical_model_table_consistency(self):
         records = json.loads((RESULTS / "all_metrics.json").read_text(encoding="utf-8-sig"))
-        self.assertEqual(len(records), 14)
+        self.assertEqual(len(records), 8)
         for record in records:
             with self.subTest(model=record["model"], input_type=record["input_type"]):
                 matrix = record["confusion_matrix"]
@@ -160,7 +160,7 @@ class MetricTests(unittest.TestCase):
             with self.subTest(model=name), TemporaryDirectory() as tmp:
                 key = f"{name} (Title + Lead)"
                 models = {key: Fitted("DL", lambda _: np.array([.52, .60]), .60, {}, 0.)}
-                digest = lock_selection(Path(tmp), configuration(models, 1., None))
+                digest = lock_selection(Path(tmp), configuration(models, 1.))
                 [row], preds = statistics.evaluate_locked(models, digest, Path(tmp), frame)
                 self.assertEqual(preds[key]["y_pred"], [0, 1])
                 self.assertEqual(row["threshold"], .60)
@@ -169,27 +169,27 @@ class MetricTests(unittest.TestCase):
                     self.assertAlmostEqual(row[metric], expected)
 
 
-class EnsembleTests(unittest.TestCase):
-    def select_ensemble(self, predictions, lr_scores):
+class PredictionPairTests(unittest.TestCase):
+    def select_svm(self, predictions, lr_scores):
         frame = pd.DataFrame(dict(id=["a", "b"], label_id=[0, 1], group_id=[1, 2]))
         data = {"LR": dict(model="LR", ids=["a", "b"], y_true=[0, 1], threshold=.5,
                            y_prob=lr_scores, y_pred=[1, 0])}
         if predictions:
-            data[ENSEMBLE] = dict(model=ENSEMBLE, ids=["a", "b"], y_true=[0, 1],
-                                  threshold=.5, **predictions[ENSEMBLE])
-        return prediction_pair(frame, data, ENSEMBLE)
+            data[SVM_PAIR] = dict(model=SVM_PAIR, ids=["a", "b"], y_true=[0, 1],
+                                  threshold=.5, **predictions[SVM_PAIR])
+        return prediction_pair(frame, data, SVM_PAIR)
 
-    def test_present_ensemble_uses_its_own_predictions(self):
+    def test_present_svm_uses_its_own_predictions(self):
         expected_scores = np.array([0.2, 0.8])
         expected_labels = np.array([0, 1])
-        predictions = {ENSEMBLE: {"y_prob": expected_scores, "y_pred": expected_labels}}
-        actual_scores, actual_labels = self.select_ensemble(predictions, np.array([0.9, 0.1]))
+        predictions = {SVM_PAIR: {"y_prob": expected_scores, "y_pred": expected_labels}}
+        actual_scores, actual_labels = self.select_svm(predictions, np.array([0.9, 0.1]))
         np.testing.assert_array_equal(actual_scores, expected_scores)
         np.testing.assert_array_equal(actual_labels, expected_labels)
 
-    def test_E04_missing_ensemble_does_not_substitute_lr(self):
-        with self.assertRaisesRegex(ValueError, "Ensemble"):
-            self.select_ensemble(None, np.array([.9, .1]))
+    def test_E04_missing_svm_does_not_substitute_lr(self):
+        with self.assertRaisesRegex(ValueError, "SVM"):
+            self.select_svm(None, np.array([.9, .1]))
 
 
 class InputTests(unittest.TestCase):
@@ -229,26 +229,26 @@ class InputTests(unittest.TestCase):
 class InferenceTests(unittest.TestCase):
     def setUp(self):
         self.engine = ClickbaitInferenceEngine.__new__(ClickbaitInferenceEngine)
-        self.engine.metadata = dict(preprocessing="d04-v2",model_version="fixture",
-                                    legacy_lr_version="legacy-fixture",hc_order=[],
+        self.engine.metadata = dict(preprocessing="vi-v2",model_version="fixture",
+                                    hc_order=[],
                                     threshold_policy={"name":"Balanced","full":.4,"masked":.53})
         self.engine.production = {"lr":Mock()}
         self.engine.production["lr"].predict_proba.return_value = np.array([[.5,.5]])
-        self.engine._legacy_scores = Mock()
+        self.engine._secondary_scores = Mock()
 
     def test_lr_inference_threshold_and_no_backbone(self):
         with (patch("src.inference.matrix",return_value=csr_matrix([[1.]])),
               patch("src.inference.contributions",return_value={"positive":[]})):
             self.assertEqual(self.engine.predict_single("Tiêu đề mẫu",sensitivity=.5)["label"],"clickbait")
             self.assertEqual(self.engine.predict_single("Tiêu đề mẫu",sensitivity=.51)["label"],"non-clickbait")
-        self.engine._legacy_scores.assert_not_called()
+        self.engine._secondary_scores.assert_not_called()
 
     def test_D04_historical_single_and_production_batch_use_respective_text(self):
-        self.engine._legacy_scores.return_value = np.array([.5])
+        self.engine._secondary_scores.return_value = np.array([.5])
         with (patch("src.preprocess.segment_vietnamese",side_effect=lambda text:text),
               patch("src.inference.matrix",return_value=csr_matrix([[1.]])) as matrix,
               patch("src.inference.contributions",return_value={"positive":[]})):
-            result = self.engine.predict_single("Quỹ quý?",model_choice=LEGACY_LR)
+            result = self.engine.predict_single("Quỹ quý?",model_choice=SVM)
             self.assertEqual(result["preprocessing"]["title_seg"],"Qũy qúy?")
             self.assertIsNone(result["xai"])
             result, = self.engine.predict_batch([{"title":"Quỹ quý?"}])
@@ -258,7 +258,7 @@ class InferenceTests(unittest.TestCase):
     def test_I03_missing_svm_does_not_claim_to_have_run_svm(self):
         svm = "TF-IDF + Linear SVM"
         self.engine._load_cached = Mock(side_effect=ModelUnavailable(svm,"thiếu checkpoint"))
-        self.engine._legacy_scores = ClickbaitInferenceEngine._legacy_scores.__get__(self.engine)
+        self.engine._secondary_scores = ClickbaitInferenceEngine._secondary_scores.__get__(self.engine)
         with self.assertRaisesRegex(ModelUnavailable,"thiếu checkpoint") as error:
             self.engine.predict_single("Tin hợp lệ",model_choice=svm)
         self.assertEqual(error.exception.requested_model,svm)

@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from experiments.lr_runtime_benchmark import no_fit
-from src.inference import ClickbaitInferenceEngine, ENSEMBLE, LR_NAME, LEGACY_LR, PHOBERT, SVM
+from src.inference import ClickbaitInferenceEngine, LR_NAME, PHOBERT, SVM
 from src.lr_bundle import BUNDLE_DIR, InvalidInput, ModelUnavailable, load_production
 
 
@@ -56,7 +56,7 @@ class BundleTests(unittest.TestCase):
         self.assertEqual((result["threshold_source"],result["effective_threshold"]),("explicit_override",.5))
         self.assertAlmostEqual(result["score"],score,places=12)
 
-    def test_missing_or_corrupt_svm_and_ensemble_never_switch_models(self):
+    def test_missing_or_corrupt_svm_never_switch_models(self):
         with TemporaryDirectory() as tmp:
             e = ClickbaitInferenceEngine(results_dir=tmp)
             production = Mock(side_effect=AssertionError("Unexpected fallback"))
@@ -64,9 +64,6 @@ class BundleTests(unittest.TestCase):
             with self.assertRaisesRegex(ModelUnavailable,"thiếu checkpoint") as missing:
                 e.predict_single("Quỹ quý?",model_choice=SVM)
             self.assertEqual(missing.exception.requested_model,SVM)
-            with self.assertRaises(ModelUnavailable) as missing:
-                e.predict_single("Quỹ quý?",model_choice=ENSEMBLE)
-            self.assertEqual(missing.exception.requested_model,ENSEMBLE)
             (Path(tmp)/"best_ml_linear_svm.joblib").write_bytes(b"not the baseline")
             with self.assertRaisesRegex(ModelUnavailable,"SHA-256"):
                 e.predict_single("Quỹ quý?",model_choice=SVM)
@@ -102,15 +99,16 @@ class BundleTests(unittest.TestCase):
             with self.subTest(items=items),self.assertRaises(InvalidInput):
                 e.predict_batch(items)
 
-    def test_legacy_lr_has_separate_score_path_and_no_xai(self):
-        legacy = self.engine.predict_single("Quỹ quý?",model_choice=LEGACY_LR)
+    def test_retired_ids_and_renamed_lr(self):
+        for retired in ("lr-h-legacy", "ensemble-4"):
+            with self.assertRaises(InvalidInput):
+                self.engine.predict_single("Quỹ quý?", model_choice=retired)
         prod = self.engine.predict_single("Quỹ quý?")
-        self.assertEqual(legacy["effective_model"],LEGACY_LR)
-        self.assertEqual(legacy["preprocessing"]["title_clean"],"Qũy qúy?")
-        self.assertEqual(prod["preprocessing"]["title_clean"],"Quỹ quý?")
-        self.assertIsNone(legacy["xai"])
-        self.assertEqual(legacy["trigger_words"],[])
-        self.assertEqual(legacy["effective_threshold"],.53)
+        alias = self.engine.predict_single("Quỹ quý?", model_choice="lr-h-d04-v2")
+        self.assertEqual(prod["preprocessing"]["title_clean"], "Quỹ quý?")
+        self.assertEqual(alias["score"], prod["score"])
+        self.assertEqual(alias["xai"], prod["xai"])
+        self.assertEqual(alias["model_id"], "logistic-regression")
 
 
 class ApiTests(unittest.TestCase):

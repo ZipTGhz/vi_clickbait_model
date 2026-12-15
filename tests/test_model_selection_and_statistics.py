@@ -15,9 +15,12 @@ from src import evaluate_xai_diagnostics as xai
 from src import models_dl, models_ml, statistical_evaluation as stats
 from src.preprocess import HANDCRAFTED_FEATURE_COLS
 from src.research import (
-    BOTH, LR, PB, ENSEMBLE, COMPONENTS, Fitted, check_splits,
+    BOTH, LR, PB, SVM, Fitted, check_splits,
     lock_selection, prediction_pair, read_selection, score,
 )
+
+
+FIXTURE_MODELS = tuple(f"{name} ({BOTH})" for name in (SVM, LR, "BiLSTM", "TextCNN", PB))
 
 
 def fixture(n=36):
@@ -43,7 +46,7 @@ class SelectionTests(unittest.TestCase):
         key = f"{PB} ({BOTH})"
         p = Mock(return_value=np.tile([.52, .6], 6))
         fitted = {key: Fitted("probe", p, .6, {"C": .01}, 0.)}
-        config = selection.configuration(fitted, 1., None)
+        config = selection.configuration(fitted, 1.)
         with TemporaryDirectory() as tmp:
             for final in (False, True):
                 folder = Path(tmp) / str(final)
@@ -80,7 +83,7 @@ class SelectionTests(unittest.TestCase):
                     stats.evaluate_locked(fitted, digest, folder, held)
                 self.assertEqual(p.call_count, int(final))
 
-    def test_E01_E06_real_selector_uses_val_only_and_named_weights(self):
+    def test_E01_E06_real_selector_uses_val_only_and_named_models(self):
         df = fixture()
         train, val = df.iloc[:48], df.iloc[48:]
         scores = np.tile([.2, .8], len(val)//2)
@@ -90,24 +93,20 @@ class SelectionTests(unittest.TestCase):
             self.assertNotIn("label_id", frame)
             return scores
 
-        models = {k: Fitted("fixture", predict, .55, {"alpha": 1.}, 0.) for k in COMPONENTS}
+        models = {k: Fitted("fixture", predict, .55, {"alpha": 1.}, 0.) for k in FIXTURE_MODELS}
         with (patch.object(selection, "FrozenEmbeddings"),
-              patch.object(selection, "fit_ml", return_value={}),
-              patch.object(selection, "fit_dl", return_value=models),
-              patch.object(selection, "fit_probe", return_value={}),
+              patch.object(selection, "fit_ml", return_value={k: models[k] for k in FIXTURE_MODELS[:2]}),
+              patch.object(selection, "fit_dl", return_value={k: models[k] for k in FIXTURE_MODELS[2:4]}),
+              patch.object(selection, "fit_probe", return_value={FIXTURE_MODELS[4]: models[FIXTURE_MODELS[4]]}),
               patch.object(selection, "validation_ablation", return_value={}),
               patch.object(selection, "select_best_title_alpha_on_val", return_value=(1., [])),
               patch.object(pd, "read_csv", side_effect=AssertionError("split I/O")),
               patch.object(stats, "evaluate_locked", side_effect=AssertionError("final"))):
             _, config, evidence = selection.run_validation_selection_benchmarks(train, val)
-        weights = config["models"][ENSEMBLE]["weights"]
-        self.assertEqual(set(weights), set(COMPONENTS))
-        self.assertAlmostEqual(sum(weights.values()), 1.)
-        for key, minimum in zip(COMPONENTS, (.1, .1, .05, .05)):
-            self.assertGreaterEqual(weights[key], minimum)
+        self.assertEqual(set(config["models"]), set(FIXTURE_MODELS))
         self.assertEqual(config["alpha"], 1.)
-        self.assertEqual(config["models"][COMPONENTS[2]]["threshold"], .55)
-        self.assertEqual(len(evidence["weights_grid"]), 1771)
+        self.assertEqual(config["models"][FIXTURE_MODELS[2]]["threshold"], .55)
+        self.assertEqual(set(evidence["validation"]), set(FIXTURE_MODELS))
         self.assertNotIn("test", json.dumps(evidence))
 
     def test_E02_grouped_calibration_and_fold_local_features(self):
@@ -151,7 +150,7 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(config["models"][f"{PB} ({BOTH})"]["features"]["C"], .001)
             self.assertEqual(config["models"][f"{LR} ({BOTH})"]["features"]["alpha"], 1.)
             with self.assertRaisesRegex(ValueError, "Alpha"):
-                selection.configuration(models, .5, None)
+                selection.configuration(models, .5)
             rows, preds = stats.evaluate_locked(models, digest, folder, held)
             self.assertEqual(len(rows), 3)
             self.assertEqual(visits[-1], held.id.tolist())
@@ -187,7 +186,7 @@ class SelectionTests(unittest.TestCase):
                     return np.full(len(frame), .55)
 
                 model = {f"{LR} ({BOTH})": Fitted("mock", predict, .6, {}, 0.)}
-                return model, selection.configuration(model, 1., None), {}
+                return model, selection.configuration(model, 1.), {}
 
             with (TemporaryDirectory() as tmp,
                   patch.object(stats, "run_validation_selection_benchmarks", side_effect=tune)):
@@ -209,8 +208,8 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(len(train_set), len(train))
             self.assertTrue((val_set.input_ids[:, 1] == 1).all().item())
             self.assertGreater(val_set.hc_feats.min().item(), train_set.hc_feats.max().item())
-        self.assertEqual([models[k].threshold for k in COMPONENTS[2:]], [.6, .4])
-        self.assertEqual([models[k].settings["epoch"] for k in COMPONENTS[2:]], [3, 5])
+        self.assertEqual([models[k].threshold for k in FIXTURE_MODELS[2:4]], [.6, .4])
+        self.assertEqual([models[k].settings["epoch"] for k in FIXTURE_MODELS[2:4]], [3, 5])
 
 
 class StatisticalTests(unittest.TestCase):
@@ -230,16 +229,16 @@ class StatisticalTests(unittest.TestCase):
     def test_E04_E05_reject_invalid_pair_before_statistics(self):
         df = fixture(2)
         good = record(df, "LR", [.2, .8, .1, .9])
-        ens = record(df, ENSEMBLE, [.6, .8, .1, .9])
-        for bad in (dict(ids=list(reversed(ens["ids"]))), dict(ids=["a"]*4), dict(model="LR"),
+        probe = record(df, PB, [.6, .8, .1, .9])
+        for bad in (dict(ids=list(reversed(probe["ids"]))), dict(ids=["a"]*4), dict(model="LR"),
                     dict(y_true=[1, 0, 1, 0]), dict(y_pred=[0]*4), dict(y_prob=[.6]),
                     dict(y_prob=[.6, .8, np.nan, .9]), dict(y_prob=[.6, .8, .1, 2.])):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                stats._paired_bootstrap(df, {"LR": good, ENSEMBLE: ens | bad}, "LR", ENSEMBLE, 3)
-        with self.assertRaisesRegex(ValueError, "Ensemble"):
+                stats._paired_bootstrap(df, {"LR": good, PB: probe | bad}, "LR", PB, 3)
+        with self.assertRaisesRegex(ValueError, "Logistic Regression"):
             stats.run_statistical_evaluation(df, df, {"LR": good}, None)
-        with self.assertRaisesRegex(ValueError, "Ensemble"):
-            prediction_pair(df, None, ENSEMBLE)
+        with self.assertRaisesRegex(ValueError, "PhoBERT"):
+            prediction_pair(df, None, PB)
 
     def test_E05_paired_bootstrap_matches_explicit_cluster_resampling(self):
         df = fixture(3).iloc[[0, 2, 1, 4, 3]].copy()

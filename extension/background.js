@@ -38,7 +38,8 @@ chrome.runtime.onInstalled.addListener(async () => {
     sensitivity: settings.sensitivity,
     apiUrl: settings.apiUrl,
     blurClickbait: settings.blurClickbait,
-    ...(settings.legacyThreshold ? {thresholdProfiles:settings.thresholdProfiles} : {})
+    modelId: settings.modelId,
+    ...(old.thresholdProfiles != null || settings.legacyThreshold ? {thresholdProfiles:settings.thresholdProfiles} : {})
   });
 });
 

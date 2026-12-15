@@ -83,8 +83,8 @@ function fixture() {
   vm.runInContext(content,sandbox,{filename:"content.js"});
   const C = sandbox.ClickbaitContract;
   const policy = {name:"Balanced",full:.4,masked:.53};
-  const lr = {id:C.DEFAULT_MODEL_ID,name:C.MODEL,display_name:"Logistic Regression H d04-v2",
-    model_version:"lr-h-d04-v2-1",preprocessing_version:"d04-v2",status:"loaded",
+  const lr = {id:C.DEFAULT_MODEL_ID,name:C.MODEL,display_name:"Logistic Regression",
+    model_version:"logistic-regression-v1",preprocessing_version:"vi-v2",status:"loaded",
     unavailable_reason:null,threshold_policy:policy};
   const svm = {...lr,id:"linear-svm",name:"TF-IDF + Linear SVM",model_version:"svm-1",
     threshold_policy:{name:"Balanced",full:.29,masked:.39}};

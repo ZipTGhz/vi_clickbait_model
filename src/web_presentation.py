@@ -17,30 +17,25 @@ BRANCHES = {
 SCOPE = "Điểm phân loại chưa hiệu chỉnh phản ánh dấu hiệu giật tít. Độ xác thực nội dung bài báo cần được kiểm chứng riêng."
 
 MODEL_DISPLAY_NAMES = {
-    "lr-h-d04-v2": "Logistic Regression H d04-v2",
-    "lr-h-legacy": "TF-IDF + Logistic Regression (legacy)",
+    "logistic-regression": "Logistic Regression",
     "linear-svm": "TF-IDF + Linear SVM",
     "bilstm": "BiLSTM (Deep Learning)",
     "textcnn": "TextCNN (Deep Learning)",
     "phobert-base-v2": "PhoBERT-base-v2 (giữ nguyên tham số) + LR",
-    "ensemble-4": "Tổ hợp có trọng số (4 mô hình)",
 }
 
 MODEL_WARM_LATENCY = {
-    "lr-h-d04-v2": "~10 ms",
-    "lr-h-legacy": "~10 ms",
+    "logistic-regression": "~10 ms",
     "linear-svm": "~10 ms",
     "bilstm": "~6 ms",
     "textcnn": "~6 ms",
     "phobert-base-v2": "~89 ms",
-    "ensemble-4": "~14 ms",
 }
 
 MODEL_COLD_HINT = {
     "phobert-base-v2": "ước tính 8–10 giây lần đầu",
     "bilstm": "ước tính 2–3 giây lần đầu",
     "textcnn": "ước tính 2–3 giây lần đầu",
-    "ensemble-4": "ước tính 2–4 giây lần đầu",
 }
 
 
@@ -109,7 +104,7 @@ EMPTY_RESULT = """
   </div>
   <div class="acb-empty-steps">
     <div class="acb-empty-step"><strong>1. Nhập hoặc dán URL</strong><span>Hỗ trợ độc lập cả chế độ có sapo và thiếu sapo.</span></div>
-    <div class="acb-empty-step"><strong>2. Chọn 1 trong 7 mô hình</strong><span>Mặc định LR H d04-v2 (có XAI, ~10 ms).</span></div>
+    <div class="acb-empty-step"><strong>2. Chọn 1 trong 5 mô hình</strong><span>Mặc định Logistic Regression (có XAI, ~10 ms).</span></div>
     <div class="acb-empty-step"><strong>3. Xem điểm và giải thích</strong><span>Điểm, ngưỡng và đóng góp của đặc trưng với LR mặc định.</span></div>
   </div>
 </section>
@@ -137,7 +132,7 @@ def model_status_html(catalog_item, mode, full_pct, masked_pct):
     else:
         status_pill = '<span class="acb-mini-pill is-amber"><span class="acb-dot" aria-hidden="true"></span>Nạp lần đầu khi phân tích</span>'
     xai_pill = '<span class="acb-mini-pill is-slate">Hỗ trợ XAI</span>' if xai else '<span class="acb-mini-pill is-neutral">Chưa có XAI</span>'
-    meta_note = f'<span class="acb-meta-hint">{escape(cold_hint) if status == "not_loaded" and cold_hint else "7 cấu hình (ML, DL, PhoBERT và tổ hợp)"}</span>'
+    meta_note = f'<span class="acb-meta-hint">{escape(cold_hint) if status == "not_loaded" and cold_hint else "5 cấu hình (ML, DL và PhoBERT)"}</span>'
 
     is_custom = mode is True or mode == "Tùy chỉnh"
     full_custom_val = number(float(full_pct) / 100.0, 2)
@@ -425,7 +420,7 @@ def validation_tables():
             {},
         ),
         (
-            "Thực nghiệm ngưỡng LR H d04-v2 · Validation N = 505",
+            "Thực nghiệm ngưỡng Logistic Regression · Validation N = 505",
             "phase3a-20261213-02/confirmation/budgets.csv",
             {"budget": "Chính sách", "mode": "Sapo", "threshold": "Ngưỡng", "tn": "TN",
              "fp": "FP", "fn": "FN", "tp": "TP", "precision": "Precision", "recall": "Recall",
@@ -455,8 +450,8 @@ def validation_tables_display():
         "<code>max_features</code> cho hai vectorizer TF-IDF (<code>0</code> nghĩa là không dùng nhánh tiêu đề riêng). "
         "<code>Số chiều thực tế</code> đếm các cột của ma trận đặc trưng "
         "(<code>từ vựng chung + từ vựng tiêu đề + 12 đặc trưng thủ công</code>), khác với tổng hai giới hạn "
-        "(ví dụ hàng Phase 2A với giới hạn <code>10.000 / 6.000</code> và <code>min_df=2</code> có <code>15.245</code> chiều. "
-        "Mô hình production LR H d04-v2 đã khóa có <code>15.242</code> chiều)."
+        "(ví dụ hàng thử nghiệm với giới hạn <code>10.000 / 6.000</code> và <code>min_df=2</code> có <code>15.245</code> chiều. "
+        "Mô hình production Logistic Regression đã khóa có <code>15.242</code> chiều)."
     )
     try:
         df1 = pd.read_csv(RUNS / tfidf_path)
@@ -508,7 +503,7 @@ def validation_tables_display():
         "Với mỗi chế độ suy diễn, khảo sát ngưỡng từ 0.00 đến 1.00 theo bước 0.01 (cảnh báo khi điểm ≥ ngưỡng) "
         "và tối đa hóa Recall trong giới hạn FP. "
         "Nếu Recall bằng nhau, ưu tiên ít FP hơn. Nếu FP vẫn bằng nhau, ưu tiên ngưỡng cao hơn. "
-        "Production LR H d04-v2 dùng cặp Balanced đã khóa 0.40 (có sapo) và 0.53 (thiếu sapo). "
+        "Production Logistic Regression dùng cặp Balanced đã khóa 0.40 (có sapo) và 0.53 (thiếu sapo). "
         "Các mức Strict và Sensitive trong bảng là phương án khảo sát trên Validation."
     )
     try:
@@ -533,7 +528,7 @@ def validation_tables_display():
         bal_rows = df3.loc[df3["budget"] == "Balanced"].to_dict("records")
     except (OSError, ValueError, KeyError):
         t3, bal_rows = None, None
-    yield "Thực nghiệm ngưỡng LR H d04-v2 · Validation N = 505", t3, thresh_path, thresh_note, bal_rows
+    yield "Thực nghiệm ngưỡng Logistic Regression · Validation N = 505", t3, thresh_path, thresh_note, bal_rows
 
 
 def build_final_test_summary_html():
@@ -561,7 +556,7 @@ def build_final_test_summary_html():
   <div class="acb-research-head">
     <div>
       <h3>Kết quả đánh giá trên tập Test đã khóa · Test N = {int(full["n"])}</h3>
-      <p class="acb-muted">Mô hình production <strong>Logistic Regression H d04-v2</strong> (thang điểm 0–1, 4 chữ số thập phân, áp dụng cặp ngưỡng cố định đã chọn trên Validation).</p>
+      <p class="acb-muted">Mô hình production <strong>Logistic Regression</strong> (thang điểm 0–1, 4 chữ số thập phân, áp dụng cặp ngưỡng cố định đã chọn trên Validation).</p>
     </div>
     <span class="acb-mini-pill is-green"><span class="acb-dot" aria-hidden="true"></span>Đã khóa SHA-256</span>
   </div>
@@ -593,14 +588,14 @@ def build_final_test_summary_html():
 """
 
 
-def build_seven_model_validation_html():
-    """Render verified 7-model Balanced threshold table from Validation N = 505 experiment."""
+def build_five_model_validation_html():
+    """Render verified 5-model Balanced threshold table from Validation N = 505 experiment."""
     budget_path = RUNS / "multi-model-threshold-20261214" / "results" / "budget_selection.csv"
     if not budget_path.is_file():
-        return '<div class="acb-state"><p>Chưa có tệp tổng hợp ngưỡng 7 mô hình trong bản local.</p></div>'
+        return '<div class="acb-state"><p>Chưa có tệp tổng hợp ngưỡng 5 mô hình trong bản local.</p></div>'
     frame = pd.read_csv(budget_path)
     bal = frame.loc[frame["budget"] == "Balanced"]
-    order = ["lr-h-d04-v2", "phobert-base-v2", "ensemble-4", "linear-svm", "bilstm", "textcnn", "lr-h-legacy"]
+    order = ["logistic-regression", "phobert-base-v2", "linear-svm", "bilstm", "textcnn"]
     rows_html = ""
     for model_id in order:
         full_df = bal.loc[(bal["model"] == model_id) & (bal["mode"] == "full")]
@@ -609,7 +604,7 @@ def build_seven_model_validation_html():
             continue
         f = full_df.iloc[0]
         m = masked_df.iloc[0]
-        is_main = model_id == "lr-h-d04-v2"
+        is_main = model_id == "logistic-regression"
         cls = ' class="is-highlight"' if is_main else ""
         label_txt = MODEL_DISPLAY_NAMES.get(model_id, model_id) + (" (mặc định)" if is_main else "")
         name_html = f'<strong>{escape(label_txt)}</strong>' if is_main else escape(label_txt)
@@ -629,13 +624,13 @@ def build_seven_model_validation_html():
 <section class="acb-research-card">
   <div class="acb-research-head">
     <div>
-      <h3>So sánh 7 mô hình theo chính sách Balanced (Validation N = 505 · FP ≤ 70)</h3>
+      <h3>So sánh 5 mô hình theo chính sách Balanced (Validation N = 505 · FP ≤ 70)</h3>
       <p class="acb-muted">Đánh giá trên tập Validation (157 clickbait, 348 non-clickbait) ở hai cấu hình <strong>Title + Sapo</strong> / <strong>Title only (masked sapo)</strong>. Toàn bộ chỉ số dùng thang 0–1 (4 chữ số thập phân). Balanced là chính sách chọn ngưỡng theo giới hạn FP ≤ 70 do đồ án định nghĩa.</p>
     </div>
-    <span class="acb-mini-pill is-neutral">7 mô hình đã đánh giá</span>
+    <span class="acb-mini-pill is-neutral">5 mô hình đã đánh giá</span>
   </div>
-  <div class="acb-scroll" tabindex="0" role="region" aria-label="Bảng ngưỡng Balanced của 7 mô hình trên Validation N = 505">
-    <table class="acb-ed-table acb-7m-table">
+  <div class="acb-scroll" tabindex="0" role="region" aria-label="Bảng ngưỡng Balanced của 5 mô hình trên Validation N = 505">
+    <table class="acb-ed-table acb-5m-table">
       <thead>
         <tr>
           <th>Model</th>

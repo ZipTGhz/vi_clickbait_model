@@ -1,8 +1,8 @@
 {
   "scored_at": "2026-12-13T19:09:33.725995+07:00",
-  "model_version": "lr-h-d04-v2-1",
-  "lock_sha256": "8981029b89d32494df59072ccfa3970644e25ca290ea6b5e589c0967f9436f26",
-  "predictions_sha256": "23445f12f318f9fdab18d0155e3d9a8be1b8cccfc48d090450e394d6e5dc559f",
+  "model_version": "logistic-regression-v1",
+  "lock_sha256": "c39652982e62cfe06a19b3c2bfa24efd947a52987183fadf9917b6ca19365676",
+  "predictions_sha256": "0aa1503139f68ee10d5325c1c2bf6727d4fef14de62361e21e0431ea3901f137",
   "historically_observed": true,
   "paired": true,
   "positive": 1,

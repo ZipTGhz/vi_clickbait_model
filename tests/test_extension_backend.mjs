@@ -9,7 +9,7 @@ const makeClient = globalThis.ClickbaitBackend.createBackendClient;
 const settings = (value = {}) => C.normalizeSettings(value);
 const policy = {name:"Balanced",full:.4,masked:.53};
 const health = {
-  status:"ok",default_model:C.MODEL,model_version:"lr-h-d04-v2-1",preprocessing_version:"d04-v2",
+  status:"ok",default_model:C.MODEL,model_version:"logistic-regression-v1",preprocessing_version:"vi-v2",
   threshold_policy:policy,backend_instance:"a".repeat(32)
 };
 const row = (item,meta=health,override) => {
@@ -244,7 +244,7 @@ test("article URL canonicalization respects fixture, news allowlist and duplicat
 
 test("non-LR requests attest their own model, isolate caches and coalesce overlapping batches",async () => {
   const svm = {id:"linear-svm",name:"Linear SVM",display_name:"Linear SVM",model_version:"svm-1",
-    preprocessing_version:"legacy-v1",status:"loaded",unavailable_reason:null,
+    preprocessing_version:"vi-v1",status:"loaded",unavailable_reason:null,
     threshold_policy:{name:"validation-title-lead",full:.5,masked:null}};
   const meta = {...health,default_model_id:C.DEFAULT_MODEL_ID,models:[...C.catalog(health),svm]};
   const calls = [];
@@ -278,4 +278,17 @@ test("non-LR requests attest their own model, isolate caches and coalesce overla
   assert.equal(C.validResult({...two.results[1],effective_threshold:.53,threshold_source:"model_default"},meta,svmSettings),false);
   assert.equal((await client.batch([item],settings())).metrics.cacheHits,0);
   assert.equal((await client.batch([item],svmSettings)).metrics.cacheHits,1);
+});
+
+test("migrate renamed LR profiles and discard retired model overrides", () => {
+  const profile = {mode:"custom",full:.42,masked:.62};
+  const old = "lr-h-d04-v2";
+  for (const id of [old, "ensemble-4", "lr-h-legacy"]) {
+    const updated = settings({modelId:id,thresholdProfiles:{[id]:profile,"linear-svm":profile}});
+    assert.equal(updated.modelId, "logistic-regression");
+    assert.equal(updated.thresholdMode, id === old ? "custom" : "model");
+    assert.equal(updated.thresholdProfiles[id], undefined);
+    assert.deepEqual(updated.thresholdProfiles["linear-svm"], profile);
+    assert.deepEqual(settings(updated).thresholdProfiles, updated.thresholdProfiles);
+  }
 });

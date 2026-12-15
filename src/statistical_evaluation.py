@@ -4,9 +4,9 @@ import time
 import numpy as np
 from scipy.stats import rankdata
 
-from src.benchmark_val_selection import combine, configuration, run_validation_selection_benchmarks
+from src.benchmark_val_selection import configuration, run_validation_selection_benchmarks
 from src.research import (
-    BOTH, TITLE, LR, SVM, PB, ENSEMBLE, check_splits, grouped_splits, lock_selection,
+    BOTH, TITLE, LR, SVM, PB, check_splits, grouped_splits, lock_selection,
     prediction_pair, read_selection, score, validate_frame, write_json,
 )
 
@@ -31,23 +31,16 @@ def evaluate_locked(models, digest, directory, holdout):
     if (directory / "predictions.json").exists() or (directory / "all_metrics.json").exists():
         raise FileExistsError("Đã đánh giá cấu hình trong thư mục này")
     specs = config["models"]
-    weights = specs.get(ENSEMBLE, {}).get("weights")
-    if configuration(models, config["alpha"], weights) != config:
+    if configuration(models, config["alpha"]) != config:
         raise ValueError("Model không khớp cấu hình đã khóa")
     validate_frame(holdout)
     features = holdout.drop(columns=["label_id", "label"], errors="ignore")
     rows, predictions, probs, latency = [], {}, {}, {}
     for name, spec in specs.items():
         start = time.perf_counter()
-        if name == ENSEMBLE:
-            probs[name] = combine(probs, weights)
-            seconds = 0.
-        else:
-            probs[name] = models[name].predict(features)
-            seconds = models[name].seconds
+        probs[name] = models[name].predict(features)
+        seconds = models[name].seconds
         latency[name] = (time.perf_counter() - start) * 1000 / len(holdout)
-        if name == ENSEMBLE:
-            latency[name] += sum(latency[k] for k in weights)
         model, variant = name[:-1].rsplit(" (", 1)
         row, pred = score(holdout.label_id, probs[name], spec["threshold"],
                           spec["group"], model, variant, seconds, latency[name])
@@ -141,7 +134,6 @@ def _paired_bootstrap(frame, predictions, first, second, n_bootstrap=10000, seed
 def run_statistical_evaluation(frame, holdout, predictions, directory):
     lr = f"{LR} ({BOTH})"
     pairs = {
-        "ensemble_vs_lr": (ENSEMBLE, lr),
         "lr_vs_phobert": (lr, f"{PB} ({BOTH})"),
         "dual_tfidf_vs_only_title_lr": (lr, f"{LR} ({TITLE})"),
         "dual_tfidf_vs_only_title_svm": (f"{SVM} ({BOTH})", f"{SVM} ({TITLE})"),
