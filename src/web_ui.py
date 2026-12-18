@@ -1,4 +1,5 @@
-"""Gradio reading and research screens (2-tab Editorial Refinement layout)."""
+"""Gradio article analysis and optional research screens."""
+from contextlib import nullcontext
 from html import escape
 
 import gradio as gr
@@ -12,6 +13,8 @@ from src.web_presentation import (
     error_card, model_status_html, number, threshold_source, validation_tables,
     validation_tables_display, verdict,
 )
+
+SHOW_RESEARCH_TAB = False
 
 MODEL_CHOICES = [(("Logistic Regression (mặc định)" if name == LR_NAME else name), name) for name in MODELS]
 HEALTH_JS = """
@@ -468,6 +471,29 @@ def _progress_label(engine, model_name, prefix="Đang phân tích bài báo"):
     return f"{prefix}…"
 
 
+def _mount_historical_matrix(benchmarks):
+    choices = [(f"{_historical_name(row)} · {'Title + Sapo' if row['input_type'] == 'Title + Lead' else 'Title only'}", str(index))
+               for index, row in enumerate(benchmarks) if row.get("confusion_matrix")]
+    if not choices:
+        return
+
+    def historical_matrix(index):
+        label = next((label for label, value in choices if value == index), None)
+        if label is None:
+            return EMPTY_RESULT
+        return confusion_html(benchmarks[int(index)]["confusion_matrix"], label, "Historical Test N = 506")
+
+    option = gr.Dropdown(
+        label="Chọn Confusion Matrix lịch sử",
+        choices=choices,
+        value=choices[0][1],
+        filterable=False,
+        elem_id="historical-matrix-select",
+    )
+    matrix = gr.HTML(historical_matrix(choices[0][1]))
+    option.change(historical_matrix, option, matrix, queue=False)
+
+
 def _recorded_research(engine, compare_block_fn):
     metadata = engine.metadata
     params = metadata["parameters"]
@@ -537,23 +563,7 @@ def _recorded_research(engine, compare_block_fn):
         )
         if engine.benchmarks:
             _dataframe(_historical_table(engine.benchmarks))
-            choices = [(f"{_historical_name(row)} · {'Title + Sapo' if row['input_type'] == 'Title + Lead' else 'Title only'}", str(index))
-                       for index, row in enumerate(engine.benchmarks) if row.get("confusion_matrix")]
-            if choices:
-                def historical_matrix(index):
-                    label = next((label for label, value in choices if value == index), None)
-                    if label is None:
-                        return EMPTY_RESULT
-                    return confusion_html(engine.benchmarks[int(index)]["confusion_matrix"], label, "Historical Test N = 506")
-                option = gr.Dropdown(
-                    label="Chọn Confusion Matrix lịch sử",
-                    choices=choices,
-                    value=choices[0][1],
-                    filterable=False,
-                    elem_id="historical-matrix-select",
-                )
-                matrix = gr.HTML(historical_matrix(choices[0][1]))
-                option.change(historical_matrix, option, matrix, queue=False)
+            _mount_historical_matrix(engine.benchmarks)
         else:
             gr.Markdown("Chưa có dữ liệu benchmark lịch sử trong bản local.")
 
@@ -707,6 +717,38 @@ def build_web_ui(engine, extract_url, examples):
     catalog = _threshold_catalog(engine)
     lr_profile = catalog[LR_NAME]
     def_full_lr, def_masked_lr = lr_profile["full"], lr_profile["masked"]
+    compare_refs = {}
+
+    def _mount_compare():
+        location = "tại tab Phân tích" if SHOW_RESEARCH_TAB else "ở trên"
+        with gr.Column(elem_classes=["acb-research-card"]):
+            gr.Markdown(
+                "### So sánh nhiều mô hình trên cùng bài báo\n"
+                f"Sử dụng tiêu đề, sapo và cặp ngưỡng đang cấu hình {location}."
+            )
+            with gr.Row(elem_classes=["acb-compare-row"]):
+                compare_refs["models"] = gr.Dropdown(
+                    choices=MODEL_CHOICES,
+                    value=[LR_NAME],
+                    multiselect=True,
+                    label="Mô hình so sánh",
+                    elem_id="compare-models",
+                    scale=4,
+                )
+                compare_refs["btn"] = gr.Button(
+                    "Chạy mô hình đã chọn",
+                    variant="primary",
+                    elem_id="compare-run",
+                    scale=1,
+                )
+            compare_refs["table"] = gr.Dataframe(
+                interactive=False,
+                show_label=False,
+                wrap=False,
+                visible=False,
+                elem_classes=["acb-df"],
+            )
+            compare_refs["details"] = gr.HTML(elem_id="compare-results")
 
     with gr.Blocks(title="VN Anti-Clickbait · Phát hiện tiêu đề giật tít", analytics_enabled=False) as ui:
         threshold_catalog = gr.JSON(catalog, visible=False)
@@ -716,8 +758,8 @@ def build_web_ui(engine, extract_url, examples):
 
         with gr.Column(elem_id="acb-workspace"):
             gr.HTML(MASTHEAD_HTML, js_on_load=HEALTH_JS)
-            with gr.Tabs(elem_id="acb-tabs"):
-                with gr.Tab("Phân tích bài báo & XAI", id="read"):
+            with (gr.Tabs(elem_id="acb-tabs") if SHOW_RESEARCH_TAB else nullcontext()):
+                with (gr.Tab("Phân tích bài báo & XAI", id="read") if SHOW_RESEARCH_TAB else nullcontext()):
                     with gr.Row(elem_classes=["acb-grid"]):
                         with gr.Column(scale=5, elem_classes=["acb-form"]):
                             gr.Markdown("## Đầu vào bài báo")
@@ -808,44 +850,20 @@ def build_web_ui(engine, extract_url, examples):
                             gr.Markdown("## Kết quả phân loại và giải thích")
                             result_box = gr.HTML(EMPTY_RESULT, elem_id="article-result")
 
-                with gr.Tab("Kết quả nghiên cứu", id="research"):
-                    with gr.Column(elem_classes=["acb-research"]):
-                        gr.Markdown("## Kết quả nghiên cứu, so sánh mô hình và biểu đồ")
-                        compare_refs = {}
-
-                        def _mount_compare():
-                            with gr.Column(elem_classes=["acb-research-card"]):
-                                gr.Markdown("### So sánh nhiều mô hình trên cùng bài báo\nSử dụng tiêu đề, sapo và cặp ngưỡng đang cấu hình tại tab Phân tích.")
-                                with gr.Row(elem_classes=["acb-compare-row"]):
-                                    compare_refs["models"] = gr.Dropdown(
-                                        choices=MODEL_CHOICES,
-                                        value=[LR_NAME],
-                                        multiselect=True,
-                                        label="Mô hình so sánh",
-                                        elem_id="compare-models",
-                                        scale=4,
-                                    )
-                                    compare_refs["btn"] = gr.Button(
-                                        "Chạy mô hình đã chọn",
-                                        variant="primary",
-                                        elem_id="compare-run",
-                                        scale=1,
-                                    )
-                                compare_refs["table"] = gr.Dataframe(
-                                    interactive=False,
-                                    show_label=False,
-                                    wrap=False,
-                                    visible=False,
-                                    elem_classes=["acb-df"],
-                                )
-                                compare_refs["details"] = gr.HTML(elem_id="compare-results")
-
-                        _recorded_research(engine, _mount_compare)
+                if SHOW_RESEARCH_TAB:
+                    with gr.Tab("Kết quả nghiên cứu", id="research"):
+                        with gr.Column(elem_classes=["acb-research"]):
+                            gr.Markdown("## Kết quả nghiên cứu, so sánh mô hình và biểu đồ")
+                            _recorded_research(engine, _mount_compare)
+                else:
+                    _mount_compare()
 
             gr.Markdown(SCOPE, elem_classes=["acb-help"])
 
-            # Hidden legacy simulator components kept ONLY for backward-compatible Gradio API & tests.
+            # Keep Gradio endpoints available when their controls are hidden.
             with gr.Group(visible=False):
+                if not SHOW_RESEARCH_TAB and engine.benchmarks:
+                    _mount_historical_matrix(engine.benchmarks)
                 demo_blur = gr.Checkbox(value=False, visible=False)
                 demo_threshold = gr.Textbox(value="", visible=False)
                 demo_masked = gr.Textbox(value="", visible=False)
