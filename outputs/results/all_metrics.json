@@ -1,0 +1,194 @@
+[
+  {
+    "group": "Baseline (ML)",
+    "model": "TF-IDF + Linear SVM",
+    "input_type": "Only Title",
+    "accuracy": 0.7984189723320159,
+    "precision_clickbait": 0.7372881355932204,
+    "recall_clickbait": 0.5506329113924051,
+    "f1_clickbait": 0.6304347826086957,
+    "f1_non_clickbait": 0.8614130434782609,
+    "macro_f1": 0.7459239130434783,
+    "roc_auc": 0.8568856394587516,
+    "train_time_sec": 0.08070500000030734,
+    "infer_ms_per_sample": 0.022868379450869274,
+    "confusion_matrix": [
+      [
+        317,
+        31
+      ],
+      [
+        71,
+        87
+      ]
+    ]
+  },
+  {
+    "group": "Baseline (ML)",
+    "model": "TF-IDF + Linear SVM",
+    "input_type": "Title + Lead",
+    "accuracy": 0.8162055335968379,
+    "precision_clickbait": 0.7777777777777778,
+    "recall_clickbait": 0.5759493670886076,
+    "f1_clickbait": 0.6618181818181819,
+    "f1_non_clickbait": 0.8738127544097694,
+    "macro_f1": 0.7678154681139756,
+    "roc_auc": 0.8838207478539211,
+    "train_time_sec": 0.1811928999995871,
+    "infer_ms_per_sample": 0.016509288543027276,
+    "confusion_matrix": [
+      [
+        322,
+        26
+      ],
+      [
+        67,
+        91
+      ]
+    ]
+  },
+  {
+    "group": "Deep Learning",
+    "model": "BiLSTM",
+    "input_type": "Only Title",
+    "accuracy": 0.766798418972332,
+    "precision_clickbait": 0.6086956521739131,
+    "recall_clickbait": 0.7088607594936709,
+    "f1_clickbait": 0.6549707602339181,
+    "f1_non_clickbait": 0.8238805970149253,
+    "macro_f1": 0.7394256786244218,
+    "roc_auc": 0.8312418158009602,
+    "train_time_sec": 42.869684100001905,
+    "infer_ms_per_sample": 0.14778695652279092,
+    "confusion_matrix": [
+      [
+        276,
+        72
+      ],
+      [
+        46,
+        112
+      ]
+    ]
+  },
+  {
+    "group": "Deep Learning",
+    "model": "TextCNN",
+    "input_type": "Only Title",
+    "accuracy": 0.7786561264822134,
+    "precision_clickbait": 0.6369047619047619,
+    "recall_clickbait": 0.6772151898734177,
+    "f1_clickbait": 0.656441717791411,
+    "f1_non_clickbait": 0.8367346938775511,
+    "macro_f1": 0.746588205834481,
+    "roc_auc": 0.8459551869634803,
+    "train_time_sec": 17.29683450000084,
+    "infer_ms_per_sample": 0.07729268774437155,
+    "confusion_matrix": [
+      [
+        287,
+        61
+      ],
+      [
+        51,
+        107
+      ]
+    ]
+  },
+  {
+    "group": "Deep Learning",
+    "model": "BiLSTM",
+    "input_type": "Title + Lead",
+    "accuracy": 0.8063241106719368,
+    "precision_clickbait": 0.6923076923076923,
+    "recall_clickbait": 0.6835443037974683,
+    "f1_clickbait": 0.6878980891719745,
+    "f1_non_clickbait": 0.8595988538681948,
+    "macro_f1": 0.7737484715200846,
+    "roc_auc": 0.8653608322421069,
+    "train_time_sec": 48.562662600001204,
+    "infer_ms_per_sample": 0.27268241106874397,
+    "confusion_matrix": [
+      [
+        300,
+        48
+      ],
+      [
+        50,
+        108
+      ]
+    ]
+  },
+  {
+    "group": "Deep Learning",
+    "model": "TextCNN",
+    "input_type": "Title + Lead",
+    "accuracy": 0.8003952569169961,
+    "precision_clickbait": 0.6686390532544378,
+    "recall_clickbait": 0.7151898734177216,
+    "f1_clickbait": 0.691131498470948,
+    "f1_non_clickbait": 0.8525547445255475,
+    "macro_f1": 0.7718431214982477,
+    "roc_auc": 0.8609959260875892,
+    "train_time_sec": 15.421013999999559,
+    "infer_ms_per_sample": 0.12111245059677889,
+    "confusion_matrix": [
+      [
+        292,
+        56
+      ],
+      [
+        45,
+        113
+      ]
+    ]
+  },
+  {
+    "group": "Pre-trained Transformer",
+    "model": "PhoBERT-base-v2",
+    "input_type": "Only Title",
+    "accuracy": 0.8043478260869565,
+    "precision_clickbait": 0.664804469273743,
+    "recall_clickbait": 0.7531645569620253,
+    "f1_clickbait": 0.7062314540059347,
+    "f1_non_clickbait": 0.8533333333333334,
+    "macro_f1": 0.779782393669634,
+    "roc_auc": 0.8854030263349337,
+    "train_time_sec": 71.28,
+    "infer_ms_per_sample": 14.904,
+    "confusion_matrix": [
+      [
+        288,
+        60
+      ],
+      [
+        39,
+        119
+      ]
+    ]
+  },
+  {
+    "group": "Pre-trained Transformer",
+    "model": "PhoBERT-base-v2",
+    "input_type": "Title + Lead",
+    "accuracy": 0.8478260869565217,
+    "precision_clickbait": 0.7956204379562044,
+    "recall_clickbait": 0.689873417721519,
+    "f1_clickbait": 0.7389830508474576,
+    "f1_non_clickbait": 0.8926080892608089,
+    "macro_f1": 0.8157955700541333,
+    "roc_auc": 0.8918412629128475,
+    "train_time_sec": 71.26,
+    "infer_ms_per_sample": 46.873,
+    "confusion_matrix": [
+      [
+        320,
+        28
+      ],
+      [
+        49,
+        109
+      ]
+    ]
+  }
+]

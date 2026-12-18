@@ -1,8 +1,8 @@
-# Local tooling and credentials
+# Môi trường phát triển và cache
 /_workspace/
-.venv/
-venv/
-env/
+/venv/
+/.venv/
+/env/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
@@ -11,6 +11,13 @@ node_modules/
 .vscode/
 .cache/
 .huggingface/
+/hub/
+/models--*/
+/vinai/
+*.safetensors
+pytorch_model*.bin
+
+# Thông tin xác thực
 .env
 .env.*
 !.env.example
@@ -19,59 +26,22 @@ node_modules/
 *.pfx
 *.p12
 
-# Private documents and generated files
-/*_AUDIT.md
-/*_REPORT.md
-/EXPERIMENT_REGISTRY.md
-/TECHNICAL_DECISION_LOG.md
-*.doc
-*.docx
-*.docm
-*.pdf
-*.zip
-*.zip.sha256
-*.log
-*.log.*
-*.bak
-~$*
-
-# Private inputs and results (release/files.csv)
+# Tệp cục bộ và kết quả phát sinh
 /state/
 /data/
 /artifacts/
 /outputs/
-/notebooks/
 /experiments/runs/
+/notebooks/
 /final_scientific_closure/
-/BASELINE_ARTIFACT_MANIFEST.json
 /FINAL_MODEL_LOCK.json
 /FINAL_TEST_PREDICTIONS.csv
 /clickbait_dataset_vietnamese.csv
 /extension/model_weights.json
-/extension/icons/
-*.safetensors
-/pytorch_model*.bin
-/vinai/
-/hub/
-/models--*/
-
-# Frozen local copies only. Keep new research scripts and tests visible.
-/experiments/extension_multi_model_browser.mjs
-/experiments/extension_multi_model_runtime.py
-/experiments/extension_offline_nan_browser.mjs
-/experiments/extension_recovery_browser.mjs
-/experiments/final_ui_browser.mjs
-/experiments/final_ui_fixture.py
-/experiments/final_ui_suggestions.py
-/experiments/phase2b.py
-/experiments/phase2b_analysis.py
-/experiments/phase3a.py
-/experiments/phase4_browser.mjs
-/experiments/phase4_fallback.mjs
-/experiments/phase4_fallback.py
-/experiments/phase4_fixture_server.py
-/experiments/phase4_summary.mjs
-/experiments/phase5_browser.mjs
-/experiments/phase5_review.py
-/experiments/rq01.py
-/tests/fixtures/phase4_articles.html
+*.doc*
+*.pdf
+*.zip
+*.zip.sha256
+*.log*
+*.bak
+~$*

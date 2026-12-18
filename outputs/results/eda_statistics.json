@@ -1,0 +1,197 @@
+{
+  "label_counts": {
+    "non-clickbait": 2327,
+    "clickbait": 1048
+  },
+  "source_vs_label": {
+    "clickbait": {
+      "24h": 248,
+      "Báo Mới": 143,
+      "Kênh14": 40,
+      "SaoStar": 185,
+      "Thanh Niên": 162,
+      "Tuổi Trẻ": 70,
+      "VietNamNet": 112,
+      "VnExpress": 88
+    },
+    "non-clickbait": {
+      "24h": 316,
+      "Báo Mới": 566,
+      "Kênh14": 12,
+      "SaoStar": 98,
+      "Thanh Niên": 404,
+      "Tuổi Trẻ": 171,
+      "VietNamNet": 240,
+      "VnExpress": 520
+    }
+  },
+  "source_clickbait_pct": {
+    "VnExpress": 14.47,
+    "Báo Mới": 20.17,
+    "Thanh Niên": 28.62,
+    "Tuổi Trẻ": 29.05,
+    "VietNamNet": 31.82,
+    "24h": 43.97,
+    "SaoStar": 65.37,
+    "Kênh14": 76.92
+  },
+  "category_vs_label": {
+    "clickbait": {
+      "Chính trị & An ninh": 19,
+      "Công nghệ & Khoa học": 78,
+      "Du lịch & Ẩm thực": 47,
+      "Giáo dục & Học đường": 37,
+      "Giải trí & Showbiz": 167,
+      "Kinh doanh & Kinh tế": 64,
+      "Other": 299,
+      "Quốc tế": 60,
+      "Sức khỏe & Đời sống": 130,
+      "Thể thao": 80,
+      "Tin tức tổng hợp": 8,
+      "Văn hóa & Nghệ thuật": 10,
+      "Xe & Vận tải": 49
+    },
+    "non-clickbait": {
+      "Chính trị & An ninh": 144,
+      "Công nghệ & Khoa học": 141,
+      "Du lịch & Ẩm thực": 62,
+      "Giáo dục & Học đường": 123,
+      "Giải trí & Showbiz": 69,
+      "Kinh doanh & Kinh tế": 140,
+      "Other": 817,
+      "Quốc tế": 181,
+      "Sức khỏe & Đời sống": 97,
+      "Thể thao": 222,
+      "Tin tức tổng hợp": 189,
+      "Văn hóa & Nghệ thuật": 55,
+      "Xe & Vận tải": 87
+    }
+  },
+  "category_clickbait_pct": {
+    "Tin tức tổng hợp": 4.06,
+    "Chính trị & An ninh": 11.66,
+    "Văn hóa & Nghệ thuật": 15.38,
+    "Giáo dục & Học đường": 23.12,
+    "Quốc tế": 24.9,
+    "Thể thao": 26.49,
+    "Other": 26.79,
+    "Kinh doanh & Kinh tế": 31.37,
+    "Công nghệ & Khoa học": 35.62,
+    "Xe & Vận tải": 36.03,
+    "Du lịch & Ẩm thực": 43.12,
+    "Sức khỏe & Đời sống": 57.27,
+    "Giải trí & Showbiz": 70.76
+  },
+  "length_stats": {
+    "title_word_count_mean": {
+      "clickbait": 14.09,
+      "non-clickbait": 13.72
+    },
+    "title_word_count_std": {
+      "clickbait": 4.33,
+      "non-clickbait": 3.62
+    },
+    "title_word_count_median": {
+      "clickbait": 14.0,
+      "non-clickbait": 14.0
+    },
+    "title_char_len_mean": {
+      "clickbait": 62.76,
+      "non-clickbait": 61.53
+    },
+    "title_char_len_std": {
+      "clickbait": 19.62,
+      "non-clickbait": 16.26
+    },
+    "title_char_len_median": {
+      "clickbait": 63.0,
+      "non-clickbait": 61.0
+    },
+    "lead_word_count_mean": {
+      "clickbait": 33.06,
+      "non-clickbait": 36.82
+    },
+    "lead_word_count_std": {
+      "clickbait": 12.77,
+      "non-clickbait": 13.23
+    },
+    "lead_word_count_median": {
+      "clickbait": 31.0,
+      "non-clickbait": 34.0
+    },
+    "lead_char_len_mean": {
+      "clickbait": 149.88,
+      "non-clickbait": 168.39
+    },
+    "lead_char_len_std": {
+      "clickbait": 57.62,
+      "non-clickbait": 60.34
+    },
+    "lead_char_len_median": {
+      "clickbait": 141.0,
+      "non-clickbait": 155.0
+    }
+  },
+  "punctuation_rates": [
+    {
+      "Feature": "Dấu chấm hỏi (?)",
+      "Label": "non-clickbait",
+      "Rate (%)": 3.4379028792436617
+    },
+    {
+      "Feature": "Dấu chấm hỏi (?)",
+      "Label": "clickbait",
+      "Rate (%)": 20.610687022900763
+    },
+    {
+      "Feature": "Dấu chấm than (!)",
+      "Label": "non-clickbait",
+      "Rate (%)": 0.30081650193382037
+    },
+    {
+      "Feature": "Dấu chấm than (!)",
+      "Label": "clickbait",
+      "Rate (%)": 1.8129770992366412
+    },
+    {
+      "Feature": "Dấu ngoặc kép/đơn (\" / ')",
+      "Label": "non-clickbait",
+      "Rate (%)": 11.688869789428448
+    },
+    {
+      "Feature": "Dấu ngoặc kép/đơn (\" / ')",
+      "Label": "clickbait",
+      "Rate (%)": 32.44274809160305
+    },
+    {
+      "Feature": "Chứa con số (0-9)",
+      "Label": "non-clickbait",
+      "Rate (%)": 40.39535883111302
+    },
+    {
+      "Feature": "Chứa con số (0-9)",
+      "Label": "clickbait",
+      "Rate (%)": 31.774809160305345
+    },
+    {
+      "Feature": "Dấu ba chấm (...)",
+      "Label": "non-clickbait",
+      "Rate (%)": 0.21486892995272885
+    },
+    {
+      "Feature": "Dấu ba chấm (...)",
+      "Label": "clickbait",
+      "Rate (%)": 0.9541984732824428
+    },
+    {
+      "Feature": "Từ viết hoa (ALL CAPS)",
+      "Label": "non-clickbait",
+      "Rate (%)": 22.862054146970348
+    },
+    {
+      "Feature": "Từ viết hoa (ALL CAPS)",
+      "Label": "clickbait",
+      "Rate (%)": 12.69083969465649
+    }
+  ]
+}

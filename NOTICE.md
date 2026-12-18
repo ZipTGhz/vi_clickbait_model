@@ -4,9 +4,7 @@
 
 Dai Nguyen Phuoc, Y Nguyen Minh, Bay Vo, Thien Tran Khai (2025). [ViClickbait-2025: A Comprehensive Dataset for Vietnamese Clickbait Detection, v1](https://data.mendeley.com/datasets/3wc46bfcjc/1). Mendeley Data. [DOI 10.17632/3wc46bfcjc.1](https://doi.org/10.17632/3wc46bfcjc.1). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Nguồn công bố 3.414 tiêu đề. Đồ án lọc, chuẩn hóa tiếng Việt, tách từ, tạo đặc trưng và chia 3.375 bài theo cụm tiêu đề trùng hoặc gần trùng. Khi chia sẻ dữ liệu theo giấy phép này, giữ ghi công, liên kết nguồn và giấy phép, nêu thay đổi và giữ các thông báo áp dụng của nguồn. Chưa đối chiếu trực tiếp byte tệp tải từ nhà cung cấp với bản cục bộ. Kiểm tra riêng quyền đối với trích đoạn, ảnh, bản sao trang báo và dữ liệu cá nhân.
-
-Gói runtime công bố các mô hình đã huấn luyện và kết quả phân tích do nhóm tạo từ quá trình xử lý trên. Người cần bộ dữ liệu gốc có thể lấy từ Mendeley Data theo giấy phép CC BY 4.0. Bộ dữ liệu, bản chia thử nghiệm và văn bản bài báo nằm ngoài gói runtime.
+CSV gốc gồm 3.414 bản ghi và khớp SHA-256 với [bản do tác giả công khai](https://github.com/blanatole/ViClickbait-2025/blob/main/clickbait_dataset_vietnamese.csv). Các CSV trong `data/processed/` là bản phái sinh theo CC BY 4.0. Nhóm đã lọc còn 3.375 bản ghi, chuẩn hóa và tách từ, thêm đặc trưng rồi chia theo cụm tiêu đề trùng hoặc gần trùng. Giữ ghi công, liên kết nguồn và giấy phép, đồng thời nêu thay đổi khi phân phối lại. Kho này chỉ lưu CSV của bộ dữ liệu, gồm tiêu đề, sapo và metadata. Ảnh thu nhỏ và bản sao toàn văn bài báo nằm ngoài phạm vi phân phối.
 
 ## PhoBERT
 
