@@ -39,6 +39,8 @@ test("Extension rendering ignores a cached legacy suggestion but preserves sapo 
     const host = new Element("aside");
     env.ClickbaitPresentation.renderPrediction(host, result, mode);
     assert.match(host.text,/82%/);
+    assert.match(host.text,/Điểm giật tít/);
+    assert.doesNotMatch(host.text,/chưa hiệu chỉnh|xác suất|độ tin cậy/i);
     assert.match(host.text,/Đóng góp vào logit/);
     assert.match(host.text,/Ban tổ chức công bố thời gian tiếp nhận hồ sơ/);
     assert.doesNotMatch(host.text,/LEGACY HEADLINE|Gợi ý tiêu đề|NaN%/);

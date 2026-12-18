@@ -567,7 +567,7 @@ def _recorded_research(engine, compare_block_fn):
             f"`ngram_range=({params['ngram_range'][0]}, {params['ngram_range'][1]})` · `min_df={params['min_df']}` · "
             f"`{len(metadata['hc_order'])}` đặc trưng thiết kế thủ công.\n\n"
             "**Giới hạn:** Cụm dựa trên độ giống tiêu đề. Chưa xác minh tính tách biệt theo sự kiện, thời gian hoặc nguồn báo. "
-            "Mô hình trả về **điểm phân loại chưa hiệu chỉnh** (uncalibrated score). Điểm này dùng để so với ngưỡng cảnh báo."
+            "**Điểm giật tít** được so sánh với ngưỡng cảnh báo."
         )
 
 
@@ -623,6 +623,12 @@ def build_web_ui(engine, extract_url, examples):
 
     def compare_selected(models, title, lead, threshold, active_model, masked_threshold, threshold_mode, drafts, progress=gr.Progress()):
         frame, panels = compare_models(models, title, lead, threshold, active_model, masked_threshold, threshold_mode, drafts, progress)
+        return gr.update(value=frame, visible=not frame.empty), panels
+
+    def compare_browser(models, title, lead, threshold, active_model, masked_threshold, threshold_mode, drafts, progress=gr.Progress()):
+        frame, panels = compare_models(models, title, lead, threshold, active_model, masked_threshold, threshold_mode, drafts, progress)
+        # Keep the existing column name in both public Gradio callbacks.
+        frame = frame.rename(columns={"Điểm chưa hiệu chỉnh": "Điểm giật tít"})
         return gr.update(value=frame, visible=not frame.empty), panels
 
     def compare_models(models, title, lead, threshold, active_model, masked_threshold, threshold_mode, drafts, progress, *, legacy=False):
@@ -889,7 +895,7 @@ def build_web_ui(engine, extract_url, examples):
         compare_fields = [models_cmp, title, lead, threshold, model, masked_threshold, threshold_mode]
         gr.Button(visible=False).click(compare_selected, [*compare_fields, api_drafts], [compare_table, compare_details])
         compare_btn.click(
-            compare_selected, [*compare_fields, browser_drafts], [compare_table, compare_details],
+            compare_browser, [*compare_fields, browser_drafts], [compare_table, compare_details],
             js=COMPARE_PROFILE_JS, api_name=False,
         )
     return ui

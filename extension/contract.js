@@ -248,7 +248,7 @@
     return [
       result.effective_model + " · " + result.model_version + " · " + result.preprocessing_version,
       input + " · " + threshold,
-      "Điểm phân loại " + result.score.toFixed(4).replace(".", ",") + " · Chưa hiệu chỉnh"
+      "Điểm giật tít " + result.score.toFixed(4).replace(".", ",")
     ];
   }
 

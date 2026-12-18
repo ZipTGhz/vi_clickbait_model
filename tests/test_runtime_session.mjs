@@ -69,6 +69,7 @@ function fixture() {
     clearTimeout:id => timers.delete(id),
     ClickbaitArticles:{collect:() => items},
     ClickbaitPresentation:{node:(tag,_class,text) => node(tag,text),
+      scorePercent:prediction => Math.round(prediction.score*100)+"%",
       badgeLabel:prediction => (prediction.score*100).toFixed(2)+"%"},
     chrome:{storage:{local:{get:async () => ({...raw})},onChanged:{addListener:fn => { onSettings = fn; }}},
       runtime:{id:"extension",onMessage:{addListener:fn => { onMessage = fn; }},

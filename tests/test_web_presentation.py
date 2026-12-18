@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import ENGINE, api_app, gradio_app
 from src.inference import PHOBERT
-from src.lr_bundle import InvalidInput, ModelUnavailable
+from src.lr_bundle import LR_NAME, InvalidInput, ModelUnavailable
 from src.web_presentation import build_verdict_card_html, validation_tables
 from src.web_ui import build_web_ui, parse_threshold
 
@@ -62,7 +62,9 @@ class ReadingModeTests(unittest.TestCase):
         self.assertIn("model_default", default_view)
         self.assertIn("explicit_override", custom_view)
         for view in (default_view, custom_view):
-            self.assertIn("Điểm phân loại", view)
+            self.assertIn('aria-label="Điểm giật tít"', view)
+            self.assertIn('<dt>Điểm giật tít</dt>', view)
+            self.assertNotIn("chưa hiệu chỉnh", view.lower())
             self.assertIn("Làm tăng điểm", view)
             self.assertIn("Làm giảm điểm", view)
             self.assertIn("logistic-regression-v1", view)
@@ -104,6 +106,16 @@ class ReadingModeTests(unittest.TestCase):
         self.assertIn("Thiếu sapo · Ngưỡng 0,38 (Tùy chỉnh)", html)
         self.assertIn("1 cảnh báo trên 2 mẫu đã phân loại", html)
 
+    def test_compare_browser_preserves_api_score(self):
+        callbacks = {block.fn.__name__: block.fn for block in gradio_app.fns.values()
+                     if block.fn and hasattr(block.fn, "__name__")}
+        args = ([LR_NAME], "Một bản tin mẫu", "", "0,40", LR_NAME, "0,53", "Tùy chỉnh", {})
+        api, _ = callbacks["compare_selected"](*args)
+        browser, _ = callbacks["compare_browser"](*args)
+        expected = api["value"].rename(columns={"Điểm chưa hiệu chỉnh": "Điểm giật tít"})
+        self.assertIn("Điểm chưa hiệu chỉnh", api["value"])
+        self.assertTrue(browser["value"].equals(expected))
+
     def test_research_unavailable_model_stays_unavailable(self):
         compare = next(block.fn for block in gradio_app.fns.values() if block.api_name == "compare")
         with patch.object(ENGINE, "predict_single",
@@ -115,3 +127,4 @@ class ReadingModeTests(unittest.TestCase):
         self.assertEqual(scores.to_dict("records"), [{"Mô hình": PHOBERT, "Trạng thái": "Không khả dụng"}])
         self.assertIn("Mô hình không khả dụng", details)
         self.assertNotIn("Điểm phân loại", details)
+        self.assertNotIn("Điểm giật tít", details)

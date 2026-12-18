@@ -193,7 +193,7 @@
       : P.node("span",tagClass,text));
     if (pred) {
       tag.prepend(P.node("span","vn-acb-dot"));
-      tag.setAttribute("aria-label",text+". "+pred.effective_model+". Điểm phân loại chưa hiệu chỉnh. "+C.verdict(pred));
+      tag.setAttribute("aria-label",C.verdict(pred)+". Điểm giật tít "+P.scorePercent(pred)+". "+pred.effective_model);
       tag.setAttribute("aria-expanded","false");
       if (settings.showHoverSummary) {
         tag.addEventListener("mouseenter",() => {

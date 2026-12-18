@@ -90,7 +90,7 @@
       }
       const caption = node("div","vn-acb-tt-meter-caption");
       caption.append(
-        node("span",null,"Điểm phân loại chưa hiệu chỉnh"),
+        node("span",null,"Điểm giật tít"),
         node("span","vn-acb-tt-meter-thresh",scoreOnly ? "Không vẽ vạch ngưỡng" : "Ngưỡng: "+thresholdValue)
       );
       meterWrap.append(meter,caption);
@@ -101,7 +101,7 @@
     }
 
     const scores = node("dl","vn-acb-result-scores");
-    for (const [label,value] of [["Điểm phân loại",format(result.score,4)],
+    for (const [label,value] of [["Điểm giật tít",format(result.score,4)],
         ["Ngưỡng cảnh báo",thresholdValue]]) {
       const box = node("div");
       box.append(node("dt",null,label),node("dd",null,value));
@@ -119,7 +119,7 @@
     if (showMeter) {
       details.append(scores);
     } else {
-      content.append(scores,node("p","vn-acb-result-muted","Chưa hiệu chỉnh · "+input));
+      content.append(scores);
       content.append(node("p","vn-acb-result-muted","Cảnh báo về cách đặt tiêu đề. Độ xác thực cần được kiểm tra riêng."));
     }
     if (scoreOnly) content.append(node("p","vn-acb-result-muted",C.UNVERIFIED_THRESHOLD));

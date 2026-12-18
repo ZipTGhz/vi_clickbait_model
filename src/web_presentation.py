@@ -14,7 +14,7 @@ BRANCHES = {
     "title_tfidf": "TF-IDF riêng cho tiêu đề",
     "hc": "Đặc trưng thủ công",
 }
-SCOPE = "Điểm phân loại chưa hiệu chỉnh phản ánh dấu hiệu giật tít. Độ xác thực nội dung bài báo cần được kiểm chứng riêng."
+SCOPE = "Điểm giật tít phản ánh cách đặt tiêu đề. Độ xác thực nội dung bài báo cần được kiểm chứng riêng."
 
 MODEL_DISPLAY_NAMES = {
     "logistic-regression": "Logistic Regression",
@@ -99,7 +99,7 @@ EMPTY_RESULT = """
     </span>
     <div>
       <h3>Sẵn sàng phân tích tiêu đề</h3>
-      <p>Dán URL, nhập tiêu đề thủ công hoặc bấm <strong>Nạp bài mẫu</strong> để kiểm tra điểm phân loại, ngưỡng cảnh báo và các dấu hiệu mô hình sử dụng.</p>
+      <p>Dán URL, nhập tiêu đề thủ công hoặc bấm <strong>Nạp bài mẫu</strong> để xem điểm giật tít, ngưỡng cảnh báo và các dấu hiệu mô hình sử dụng.</p>
     </div>
   </div>
   <div class="acb-empty-steps">
@@ -272,7 +272,6 @@ def build_verdict_card_html(result):
         diff = (score - threshold) * 100
         prefix = "Đạt ngưỡng +" if diff >= 0 else "Dưới ngưỡng −"
         delta_note = f'<span>{prefix}{abs(diff):.2f} điểm %</span>'.replace(".", ",")
-    score_caption = "Không vẽ vạch ngưỡng" if threshold is None else "Điểm chưa hiệu chỉnh"
     threshold_inline = (
         f'{mode} · Ngưỡng {number(threshold, 2)} ({escape(source_label)})'
         if threshold is not None
@@ -293,17 +292,17 @@ def build_verdict_card_html(result):
     </div>
     <div class="acb-score-aside">
       <span class="acb-status-pill">{percentage}</span>
-      <span class="acb-score-caption">{score_caption}</span>
+      <span class="acb-score-caption">Điểm giật tít</span>
     </div>
   </header>
   <p class="acb-original-title">“{escape(prep["raw_title"])}”</p>
   <div class="acb-result-body">
     <div class="acb-meter-section{" is-no-marker" if threshold is None else ""}">
       <div class="acb-meter-row">
-        <span class="acb-meter-label">Điểm phân loại (0% – 100%)</span>
+        <span class="acb-meter-label">Điểm giật tít (0% – 100%)</span>
         <span class="acb-meter-delta">{delta_note}</span>
       </div>
-      <div class="acb-meter-track" role="meter" aria-label="Điểm phân loại chưa hiệu chỉnh"
+      <div class="acb-meter-track" role="meter" aria-label="Điểm giật tít"
            aria-valuemin="0" aria-valuemax="100" aria-valuenow="{score * 100:.2f}">
         <div class="acb-meter-fill" style="transform:scaleX({score:.6f})"></div>
         {marker}
@@ -325,7 +324,7 @@ def build_verdict_card_html(result):
           <div><dt>Mô hình</dt><dd>{escape(result["effective_model"])}</dd></div>
           <div><dt>Phiên bản mô hình</dt><dd>{escape(result["model_version"])}</dd></div>
           <div><dt>Tiền xử lý</dt><dd>{escape(result["preprocessing_version"])}</dd></div>
-          <div><dt>Điểm gốc</dt><dd>{number(score, 4)}</dd></div>
+          <div><dt>Điểm giật tít</dt><dd>{number(score, 4)}</dd></div>
           <div><dt>Nguồn ngưỡng {number(threshold, 2)}</dt><dd>{escape(result["threshold_source"])}</dd></div>
           <div><dt>Thời gian suy diễn</dt><dd>{number(result["infer_time_ms"], 1)} ms</dd></div>
         </dl>
