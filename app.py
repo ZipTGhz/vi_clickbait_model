@@ -11,6 +11,7 @@ import sys
 import json
 from datetime import datetime
 from uuid import uuid4
+from zipfile import BadZipFile
 
 import gradio as gr
 import uvicorn
@@ -20,6 +21,16 @@ from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 sys.stdout.reconfigure(encoding="utf-8")
+
+if __name__ == "__main__":
+    from release.install import ensure_runtime
+    from src.phobert_assets import ensure_available
+
+    try:
+        ensure_runtime()
+        ensure_available()
+    except (OSError, ValueError, RuntimeError, BadZipFile) as exc:
+        sys.exit(f"[SERVER] Không thể chuẩn bị tài nguyên: {exc}")
 
 from src.inference import ClickbaitInferenceEngine, extract_article_from_url
 from src.api_inputs import SinglePredictRequest, BatchPredictRequest, UrlExtractRequest

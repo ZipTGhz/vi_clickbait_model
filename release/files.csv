@@ -71,6 +71,7 @@ outputs/results/phobert_best_checkpoint/phobert_head.joblib,runtime,local,c757ca
 outputs/results/statistical_tests.json,research,local,08dc39cbca28716c0aebd14984aa9d4e1173605f4bc7aa4ca7b974faa1e243ac
 outputs/results/val_hyperparameter_benchmarks.json,research,review,e423a11f21c664ce8794bda3519483f3bafb1bac14b21784e1de1d5961b68e6e
 release/files.csv,runtime,git,
+release/install.py,runtime,git,
 release/verify.py,runtime,git,
 requirements-lock.txt,runtime,git,
 requirements.txt,runtime,git,

@@ -1,7 +1,8 @@
-"""Prepare the approved PhoBERT snapshot explicitly. Runtime access stays offline."""
+"""Prepare and verify the pinned PhoBERT snapshot before offline inference."""
 import argparse
 import hashlib
 from pathlib import Path
+import sys
 
 CHECKPOINT = "vinai/phobert-base-v2"
 REVISION = "86cd7fd4c148980922ac11a2cf5e257f2ba639e1"
@@ -21,24 +22,67 @@ def cached_file(name):
     return Path(path) if isinstance(path, str) else None
 
 
-def verify():
+def _check_cache_directory():
     # A relative directory with the model ID would shadow the verified Hub cache.
     if Path(CHECKPOINT).exists():
         raise ValueError("Thư mục trùng tên checkpoint. Chỉ dùng cache Hugging Face đã xác minh.")
-    for name, (size, sha) in FILES.items():
-        path = cached_file(name)
-        if path is None or not path.is_file():
-            raise FileNotFoundError(f"Thiếu {name} tại revision {REVISION}.")
-        with path.open("rb") as stream:
-            if path.stat().st_size != size or hashlib.file_digest(stream, "sha256").hexdigest() != sha:
-                raise ValueError(f"Sai kích thước hoặc SHA-256 của {name}.")
 
 
-def download():
+def _verify_file(name):
+    size, sha = FILES[name]
+    path = cached_file(name)
+    if path is None or not path.is_file():
+        raise FileNotFoundError(f"Thiếu {name} tại revision {REVISION}.")
+    with path.open("rb") as stream:
+        if path.stat().st_size != size or hashlib.file_digest(stream, "sha256").hexdigest() != sha:
+            raise ValueError(f"Sai kích thước hoặc SHA-256 của {name}.")
+
+
+def verify():
+    _check_cache_directory()
+    for name in FILES:
+        _verify_file(name)
+
+
+def download(names=None, **kwargs):
     from huggingface_hub import hf_hub_download
 
+    for name in FILES if names is None else names:
+        hf_hub_download(CHECKPOINT, name, revision=REVISION, **kwargs)
+
+
+def ensure_available():
+    _check_cache_directory()
+    missing = []
     for name in FILES:
-        hf_hub_download(CHECKPOINT, name, revision=REVISION)
+        try:
+            _verify_file(name)
+        except FileNotFoundError:
+            missing.append(name)
+    if not missing:
+        return
+
+    from huggingface_hub import get_token, login
+    from huggingface_hub.constants import HF_HUB_OFFLINE
+
+    if HF_HUB_OFFLINE:
+        raise RuntimeError("Cache PhoBERT chưa đầy đủ. Tắt HF_HUB_OFFLINE để tải các tệp còn thiếu.")
+    access_help = f"Chấp nhận điều kiện tại https://huggingface.co/{CHECKPOINT} và dùng token đọc của tài khoản đã được cấp quyền."
+    if not get_token():
+        if not sys.stdin.isatty():
+            raise RuntimeError(f"Cần xác thực Hugging Face. {access_help} Đặt HF_TOKEN trước khi chạy.")
+        print(access_help, flush=True)
+        try:
+            login(add_to_git_credential=False)
+        except Exception as exc:
+            raise RuntimeError(f"Đăng nhập Hugging Face thất bại ({type(exc).__name__}). {access_help}") from None
+    print(f"Đang tải {len(missing)} tệp PhoBERT còn thiếu...", flush=True)
+    try:
+        download(missing, token=True)
+    except Exception as exc:
+        raise RuntimeError(f"Không tải được PhoBERT ({type(exc).__name__}). {access_help}") from None
+    for name in missing:
+        _verify_file(name)
 
 
 def main():

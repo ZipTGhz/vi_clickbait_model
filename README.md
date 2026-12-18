@@ -4,39 +4,20 @@ Web App Gradio và tiện ích Chrome/Edge Manifest V3 dùng chung API FastAPI t
 
 ## Chuẩn bị bản chạy
 
-Làm việc tại gốc dự án. [Danh sách tệp](release/files.csv) tách hai phạm vi. `runtime` phục vụ cả năm mô hình, Web, Extension và tab nghiên cứu. Thêm `research` để kiểm thử và đối chiếu dữ liệu đã khóa. Cột `distribution` quy định cách nhận tệp theo kế hoạch phát hành.
-
-| Nhóm | Cách sử dụng |
-|---|---|
-| `git` | Mã, cấu hình và tài liệu dự kiến theo dõi sau khi chủ sở hữu cho phép công bố. |
-| `review` | Manifest, bảng số liệu và hình cần duyệt quyền, nội dung và metadata trước khi đưa vào Git. Nếu chưa công bố, nhận riêng đúng đường dẫn. |
-| `local` | Nhận từ chủ dự án qua kênh được phép, giữ ngoài bản Git công khai. |
-
-**Chỉ có mã nguồn thì chưa chạy đủ sản phẩm.** Cần cả ba nhóm của phạm vi chọn. Giữ nguyên đường dẫn và byte của gói LR trong `artifacts/phase3b/`, các checkpoint dưới `outputs/results/`, icon trong `extension/icons/`, bảng và hình đã lưu. Nhận danh sách SHA-256 từ nguồn tin cậy độc lập trước khi nạp joblib hoặc PT. Backbone PhoBERT được chuẩn bị riêng ở bước tiếp theo. Xem [nguồn và quyền phân phối](NOTICE.md).
-
-### Cài đặt
-
-Môi trường tham chiếu là Windows x64, CPython **3.12.10**, pip 25.0.1. Tạo venv mới chỉ khi chưa có môi trường phù hợp. `requirements.txt` khóa phụ thuộc trực tiếp và áp dụng ràng buộc phiên bản từ `requirements-lock.txt`. Để lấy toàn bộ phiên bản đã kiểm kê, kể cả công cụ phụ trợ, dùng cả hai như bên dưới.
+Môi trường đã kiểm thử là Windows x64 với CPython **3.12.10**. Đăng nhập Hugging Face và chấp nhận điều kiện truy cập tại [trang PhoBERT của VinAI](https://huggingface.co/vinai/phobert-base-v2). Sau đó chạy từ terminal.
 
 ```powershell
-py -3.12 -V
+git clone https://github.com/ZipTGhz/vi_clickbait_model.git
+Set-Location vi_clickbait_model
 py -3.12 -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-lock.txt
-.\venv\Scripts\python.exe -m pip check
-.\venv\Scripts\python.exe -B release/verify.py
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
 ```
 
-Trong các lệnh tiếp theo, `python` là trình thông dịch của venv. Có thể dùng trực tiếp `.\venv\Scripts\python.exe` hoặc kích hoạt bằng `.\venv\Scripts\Activate.ps1`. Nếu gặp `Unable to create process`, kiểm tra `venv/pyvenv.cfg`, quyền chạy Python gốc và `venv\Scripts\python.exe -V` trong terminal được cấp quyền. Không sao chép venv hoặc dùng Python khác ghép với site-packages cũ. Gói LR kiểm tra chính xác scikit-learn, NumPy, SciPy, pandas, PyVi và joblib.
+Khi thiếu tài nguyên runtime, `app.py` tự tải gói khoảng 13 MB từ GitHub Releases, đối chiếu SHA-256 của ZIP và từng tệp với [manifest](release/files.csv). Khi cache PhoBERT còn thiếu, ứng dụng tải các tệp cần thiết của revision `86cd7fd4c148980922ac11a2cf5e257f2ba639e1` từ Hugging Face. Lần tải trọn bộ PhoBERT cần khoảng 546 MB. Ứng dụng dùng thông tin xác thực có sẵn hoặc mở lời nhắc đăng nhập trong terminal. Với môi trường tự động, cấp `HF_TOKEN` qua cấu hình bí mật của môi trường.
 
-Linux/macOS có thể thử `python3.12 -m venv venv`, `source venv/bin/activate`, `python -m pip install -r requirements.txt`, `python -m pip check` và `python -B release/verify.py`. Khả năng cài mới và các nền tảng này chưa được nghiệm thu. Notebook có dùng IPython ngoài môi trường đã khóa.
-
-### Tải PhoBERT một lần
-
-1. Đọc [điều kiện truy cập của VinAI](https://huggingface.co/vinai/phobert-base-v2), đăng nhập và hoàn tất thủ tục của nhà cung cấp. Nếu cần xác thực, dùng `hf auth login` trong venv và nhập token đọc tại lời nhắc riêng. Giữ cache Hugging Face ngoài repo. Nếu đặt `HF_HUB_CACHE`, dùng cùng giá trị khi tải, kiểm và chạy.
-2. Khi có quyền và kết nối mạng, chạy `python -B -m src.phobert_assets --download`. Tắt chế độ offline của Hub trong phiên tải. Lệnh chỉ yêu cầu năm tệp của revision `86cd7fd4c148980922ac11a2cf5e257f2ba639e1` và kiểm kích thước, SHA-256.
-3. Kiểm lại offline bằng `python -B -m src.phobert_assets`. Cần thấy `OK` cho cả năm tệp gồm `config.json`, `tokenizer.json`, `vocab.txt`, `bpe.codes` và `pytorch_model.bin` (540.322.347 byte). Nếu sai hash, dừng và lấy lại vào cache riêng mới từ nguồn đã duyệt. Không sửa hash để bỏ qua lỗi.
-
-Suy diễn và trích xuất đặc trưng chỉ nạp revision cục bộ đã kiểm tra. Không cần chép cache từ máy phát triển. Đầu phân loại `outputs/results/phobert_best_checkpoint/phobert_head.joblib` cũng cần có. Tệp NPZ điểm nhúng cũ không thay thế backbone cho bài mới.
+Khi tệp runtime và cache đã đầy đủ, có thể khởi động và suy diễn offline. Nếu sai SHA-256, ứng dụng dừng và chỉ rõ tệp để kiểm tra trước khi chạy lại. Có thể kiểm độc lập bằng `python -B release/verify.py` và `python -B -m src.phobert_assets`. Tài nguyên thuộc phạm vi `research` phục vụ tái lập thực nghiệm và được chuẩn bị riêng. Xem [nguồn và quyền phân phối](NOTICE.md).
 
 ## Khởi động và dùng thử
 
